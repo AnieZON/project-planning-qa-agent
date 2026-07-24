@@ -13,4 +13,5 @@ public class AuthIdentity {
     private List<String> permissions;
     private String source;
     private String tenantId;
+    private String plan;
 }

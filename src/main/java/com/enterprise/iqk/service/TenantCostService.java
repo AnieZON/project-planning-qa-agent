@@ -4,10 +4,12 @@ import com.enterprise.iqk.config.properties.CostGovernanceProperties;
 import com.enterprise.iqk.domain.TenantBudget;
 import com.enterprise.iqk.domain.vo.TenantBudgetUpdateVO;
 import com.enterprise.iqk.domain.vo.TenantCostSummaryVO;
+import com.enterprise.iqk.llm.LlmRateLimitService;
 import com.enterprise.iqk.mapper.TenantBudgetMapper;
 import com.enterprise.iqk.mapper.TenantUsageDailyMapper;
 import com.enterprise.iqk.security.TenantContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -24,14 +26,24 @@ public class TenantCostService {
     private final TenantBudgetMapper tenantBudgetMapper;
     private final TenantUsageDailyMapper tenantUsageDailyMapper;
     private final CostGovernanceProperties costGovernanceProperties;
+    private final ObjectProvider<LlmRateLimitService> llmRateLimitServiceProvider;
 
     public void assertBudget(String tenantId, String costTier, long inputTokens, long outputTokens) {
+        assertBudget(tenantId, costTier, "", inputTokens, outputTokens);
+    }
+
+    public void assertBudget(String tenantId, String costTier, String model, long inputTokens, long outputTokens) {
+        long estimatedTokens = Math.max(0, inputTokens) + Math.max(0, outputTokens);
+        LlmRateLimitService limiter = llmRateLimitServiceProvider.getIfAvailable();
+        if (limiter != null && !limiter.tryConsumeTokens(model, Math.max(0, inputTokens))) {
+            throw new IllegalArgumentException("llm token rate limit exceeded for model: " + model);
+        }
         if (!costGovernanceProperties.isEnabled()) {
             return;
         }
         String tenant = TenantContext.normalize(tenantId);
         TenantBudget budget = ensureBudget(tenant);
-        BigDecimal estimatedCost = calculateCost(costTier, inputTokens + outputTokens);
+        BigDecimal estimatedCost = calculateCost(costTier, estimatedTokens);
         BigDecimal monthCost = monthCost(tenant, YearMonth.now());
         BigDecimal projected = monthCost.add(estimatedCost);
         Integer hardLimitVal = budget.getHardLimitEnabled();
@@ -46,6 +58,19 @@ public class TenantCostService {
                             long inputTokens,
                             long outputTokens,
                             String endpointTag) {
+        recordUsage(tenantId, costTier, "", inputTokens, outputTokens, endpointTag);
+    }
+
+    public void recordUsage(String tenantId,
+                            String costTier,
+                            String model,
+                            long inputTokens,
+                            long outputTokens,
+                            String endpointTag) {
+        LlmRateLimitService limiter = llmRateLimitServiceProvider.getIfAvailable();
+        if (limiter != null) {
+            limiter.tryConsumeTokens(model, Math.max(0, outputTokens));
+        }
         if (!costGovernanceProperties.isEnabled()) {
             return;
         }

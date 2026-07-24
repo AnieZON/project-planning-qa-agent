@@ -96,6 +96,27 @@ class AgentHarnessControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].action").value("workspace_read_file"))
                 .andExpect(jsonPath("$[0].riskLevel").value("read"))
-                .andExpect(jsonPath("$[0].trustedOnly").value(true));
+                .andExpect(jsonPath("$[0].trustedOnly").value(true))
+                .andExpect(jsonPath("$[0].parameters[0].name").value("path"))
+                .andExpect(jsonPath("$[0].outputSchema.statuses[0]").value("success"));
+    }
+
+    @Test
+    void getsOneRegisteredAction() throws Exception {
+        ActionSchema schema = new ActionSchema(
+                "workspace_read_file",
+                "workspace",
+                Set.of("path"),
+                Set.of("maxBytes"),
+                Set.of(),
+                "read",
+                true
+        );
+        when(actionSchemaRegistry.find("workspace_read_file")).thenReturn(java.util.Optional.of(schema));
+
+        mockMvc.perform(get("/ai/harness/actions/workspace_read_file"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.action").value("workspace_read_file"))
+                .andExpect(jsonPath("$.parameters[0].name").value("path"));
     }
 }

@@ -1,16 +1,16 @@
-# KnowledgeOps Agent Evidence Pack
+# Project Planning QA Agent Evidence Pack
 
 This pack collects the shortest public proof path for reviewing the project as a runnable AI platform.
 
 ## Runtime Evidence
 
 - Local proof path: `./scripts/demo.sh`
-- Pullable image: `docker pull ghcr.io/however-yir/knowledgeops-agent:latest`
+- Pullable image: `docker pull ghcr.io/your-github-username/project-planning-qa-agent:latest`
 - Container workflow: `.github/workflows/publish-image.yml`
 - Main CI: `.github/workflows/ci.yml`
 - Regression workflow: `.github/workflows/nightly-regression.yml`
 - Baseline release: `AI Matrix Baseline 2026.05`
-- Release: `v1.0.0 - Enterprise-ready KnowledgeOps Agent`
+- Release: `v1.0.0 - Enterprise-ready Project Planning QA Agent`
 
 ## Product And Architecture Evidence
 
@@ -51,15 +51,15 @@ Dashboard path:
 - Switch to `Evaluation`
 - Compare baseline vs current metrics: retrieval hit rate, citation coverage, answer faithfulness, average latency, failure rate, run score.
 
-## Cross-Repo Integration Evidence (KnowledgeOps → tianji)
+## Cross-Repo Integration Evidence (ProjectPlanningQA → tianji)
 
-The following evidence demonstrates that the "KnowledgeOps→tianji" matrix link is a runnable code path, not just a README arrow.
+The following evidence demonstrates that the "ProjectPlanningQA→tianji" matrix link is a runnable code path, not just a README arrow.
 
 ### Prerequisites
 
 ```bash
-# 1. Start KnowledgeOps Agent stack
-cd knowledgeops-agent && ./scripts/demo.sh
+# 1. Start Project Planning QA Agent stack
+cd project-planning-qa-agent && ./scripts/demo.sh
 
 # 2. Start tianji-ai-agent stack (in another terminal)
 cd tianji-ai-agent && bash scripts/quick-start-mac.sh
@@ -73,7 +73,7 @@ export TJ_AI_KNOWLEDGEOPS_API_KEY=your-api-key
 ### Verification Steps
 
 1. **Web Retrieval is functional**: With `APP_WEB_SEARCH_ENABLED=true` and a SearXNG instance configured, send a research query → confirm `retrieval.web.latency` metric shows `outcome=success` (not `disabled` or `no-backend`).
-2. **KnowledgeOpsClient reaches KnowledgeOps**: With `TJ_AI_KNOWLEDGEOPS_ENABLED=true` in tianji, send a KNOWLEDGE or RECOMMEND prompt → check tianji logs for `KnowledgeOps platform RAG` or `KnowledgeOps platform memory` enrichment messages.
+2. **ProjectPlanningQAClient reaches ProjectPlanningQA**: With `TJ_AI_KNOWLEDGEOPS_ENABLED=true` in tianji, send a KNOWLEDGE or RECOMMEND prompt → check tianji logs for `ProjectPlanningQA platform RAG` or `ProjectPlanningQA platform memory` enrichment messages.
 3. **Fallback works**: With `TJ_AI_KNOWLEDGEOPS_ENABLED=false`, send the same prompt → tianji's KnowledgeAgent and RecommendAgent fall back to local VectorStore Advisor without errors.
 4. **Both CIs are green**: Open the latest GitHub Actions run for both repositories and confirm `✓` on main branch pushes.
 
@@ -90,7 +90,7 @@ services:
       SEARXNG_BASE_URL: http://localhost:8888/
 
   knowledgeops:
-    image: ghcr.io/however-yir/knowledgeops-agent:latest
+    image: ghcr.io/your-github-username/project-planning-qa-agent:latest
     ports: ["8080:8080"]
     environment:
       SPRING_PROFILES_ACTIVE: dev
@@ -100,7 +100,7 @@ services:
     depends_on: [searxng]
 
   tianji-aigc:
-    image: ghcr.io/however-yir/tianji-ai-agent:demo
+    image: ghcr.io/your-github-username/tianji-ai-agent:demo
     ports: ["8094:8094"]
     environment:
       TJ_AI_KNOWLEDGEOPS_ENABLED: "true"
@@ -113,8 +113,8 @@ services:
 | Evidence | How to verify |
 |---|---|
 | Web retrieval returns results | Check `retrieval.web.latency` metric with `outcome=success` |
-| tianji reaches KnowledgeOps | Check tianji logs for `KnowledgeOps platform RAG` debug messages |
-| Fallback without KnowledgeOps | Disable `TJ_AI_KNOWLEDGEOPS_ENABLED` → agents use local Advisor |
+| tianji reaches ProjectPlanningQA | Check tianji logs for `ProjectPlanningQA platform RAG` debug messages |
+| Fallback without ProjectPlanningQA | Disable `TJ_AI_KNOWLEDGEOPS_ENABLED` → agents use local Advisor |
 | Both CIs are green | Open latest GitHub Actions run on `main` for both repos |
 
 ## Verification Checklist
@@ -125,5 +125,5 @@ services:
 - Run an Agent workflow and confirm task/step/event state is visible.
 - Check Prometheus/Grafana/trace documentation in `docs/observability.md`.
 - Open the latest GitHub Actions run and confirm the baseline CI is green.
-- *(Cross-repo)* With KnowledgeOps running, verify tianji's KnowledgeAgent reaches it via KnowledgeOpsClient.
-- *(Cross-repo)* With KnowledgeOps stopped, verify tianji's KnowledgeAgent falls back to local Advisor.
+- *(Cross-repo)* With ProjectPlanningQA running, verify tianji's KnowledgeAgent reaches it via ProjectPlanningQAClient.
+- *(Cross-repo)* With ProjectPlanningQA stopped, verify tianji's KnowledgeAgent falls back to local Advisor.

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,11 +19,23 @@ import java.lang.reflect.Method;
 public class VectorStoreConfiguration {
 
     @Bean
-    public VectorStore vectorStore(OpenAiEmbeddingModel embeddingModel, VectorStoreProperties properties) {
+    public JdbcTemplate pgVectorJdbcTemplate(VectorStoreProperties properties) {
+        DriverManagerDataSource dataSource = new DriverManagerDataSource();
+        dataSource.setDriverClassName("org.postgresql.Driver");
+        dataSource.setUrl(properties.getPgvector().getUrl());
+        dataSource.setUsername(properties.getPgvector().getUsername());
+        dataSource.setPassword(properties.getPgvector().getPassword());
+        return new JdbcTemplate(dataSource);
+    }
+
+    @Bean
+    public VectorStore vectorStore(OpenAiEmbeddingModel embeddingModel,
+                                   VectorStoreProperties properties,
+                                   @Qualifier("pgVectorJdbcTemplate") JdbcTemplate pgVectorJdbcTemplate) {
         if (!"pgvector".equalsIgnoreCase(properties.getBackend())) {
             return SimpleVectorStore.builder(embeddingModel).build();
         }
-        VectorStore store = tryBuildPgvectorStore(embeddingModel, properties);
+        VectorStore store = tryBuildPgvectorStore(embeddingModel, properties, pgVectorJdbcTemplate);
         if (store != null) {
             return store;
         }
@@ -33,19 +46,14 @@ public class VectorStoreConfiguration {
         return SimpleVectorStore.builder(embeddingModel).build();
     }
 
-    private VectorStore tryBuildPgvectorStore(OpenAiEmbeddingModel embeddingModel, VectorStoreProperties properties) {
+    private VectorStore tryBuildPgvectorStore(OpenAiEmbeddingModel embeddingModel,
+                                              VectorStoreProperties properties,
+                                              JdbcTemplate jdbcTemplate) {
         if (!StringUtils.hasText(properties.getPgvector().getUrl())) {
             log.warn("app.vector-store.pgvector.url is empty, skip pgvector initialization.");
             return null;
         }
         try {
-            DriverManagerDataSource dataSource = new DriverManagerDataSource();
-            dataSource.setDriverClassName("org.postgresql.Driver");
-            dataSource.setUrl(properties.getPgvector().getUrl());
-            dataSource.setUsername(properties.getPgvector().getUsername());
-            dataSource.setPassword(properties.getPgvector().getPassword());
-            JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-
             Class<?> pgVectorStoreClass = Class.forName("org.springframework.ai.vectorstore.pgvector.PgVectorStore");
             Method[] methods = pgVectorStoreClass.getMethods();
             Method builderMethod = null;

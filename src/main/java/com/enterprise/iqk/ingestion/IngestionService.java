@@ -7,6 +7,7 @@ import com.enterprise.iqk.domain.IngestionJob;
 import com.enterprise.iqk.domain.enums.IngestionJobStatus;
 import com.enterprise.iqk.ingestion.queue.IngestionQueue;
 import com.enterprise.iqk.mapper.IngestionJobMapper;
+import com.enterprise.iqk.retrieval.KnowledgeChunkStore;
 import com.enterprise.iqk.security.FileSafetyScanner;
 import com.enterprise.iqk.security.TenantContext;
 import com.enterprise.iqk.util.HashUtils;
@@ -51,6 +52,7 @@ public class IngestionService {
     private final MeterRegistry meterRegistry;
     private final IngestionQueue ingestionQueue;
     private final FileSafetyScanner fileSafetyScanner;
+    private final KnowledgeChunkStore knowledgeChunkStore;
 
     public IngestionJob submitPdf(String tenantId, String chatId, MultipartFile file, String idempotencyKey, String traceId) {
         String normalizedTenantId = TenantContext.normalize(tenantId);
@@ -249,6 +251,12 @@ public class IngestionService {
         List<Document> pages = reader.read();
         List<Document> chunks = splitDocuments(pages, job);
         vectorStore.add(chunks);
+        knowledgeChunkStore.replaceJobChunks(
+                TenantContext.normalize(job.getTenantId()),
+                job.getChatId(),
+                job.getJobId(),
+                job.getSourceName(),
+                chunks);
         persistSimpleVectorStoreIfNeeded();
     }
 
@@ -270,6 +278,14 @@ public class IngestionService {
             metadata.put("file_name", job.getSourceName());
             metadata.put("source_type", job.getSourceType());
             metadata.put("chunk_index", i);
+            metadata.put("embedding_scope", "knowledge_document");
+            metadata.put("knowledge_chunk_id", knowledgeChunkStore.chunkId(
+                    TenantContext.normalize(job.getTenantId()),
+                    job.getChatId(),
+                    job.getJobId(),
+                    job.getSourceName(),
+                    i,
+                    chunk.getFormattedContent()));
             chunk.getMetadata().clear();
             chunk.getMetadata().putAll(metadata);
         }

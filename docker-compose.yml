@@ -1,8 +1,8 @@
 services:
   app:
     build: .
-    image: knowledgeops-agent:latest
-    container_name: knowledgeops-agent
+    image: project-planning-qa-agent:latest
+    container_name: project-planning-qa-agent
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -13,7 +13,7 @@ services:
       # IMPORTANT: Replace these defaults with real secrets in production.
       # Use a .env file or CI secrets to set DB_PASSWORD, OPENAI_API_KEY, APP_JWT_SECRET.
       DB_PASSWORD: ${DB_PASSWORD:-root}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-replace-me}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-replace_me}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode}
       APP_SECURITY_ENABLED: "true"
       APP_JWT_SECRET: ${APP_JWT_SECRET:-local-demo-secret-change-for-prod-2026}
@@ -52,7 +52,7 @@ services:
 
   mysql:
     image: mysql:8.0.36
-    container_name: knowledgeops-agent-mysql
+    container_name: project-planning-qa-agent-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
@@ -70,7 +70,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    container_name: knowledgeops-agent-redis
+    container_name: project-planning-qa-agent-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -85,7 +85,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management
-    container_name: knowledgeops-agent-rabbitmq
+    container_name: project-planning-qa-agent-rabbitmq
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-knowledgeops}
@@ -103,7 +103,7 @@ services:
 
   tempo:
     image: grafana/tempo:2.6.1
-    container_name: knowledgeops-agent-tempo-lite
+    container_name: project-planning-qa-agent-tempo-lite
     restart: unless-stopped
     command: ["-config.file=/etc/tempo/tempo.yml"]
     volumes:
@@ -116,8 +116,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-    image: knowledgeops-agent-web:latest
-    container_name: knowledgeops-agent-web
+    image: project-planning-qa-agent-web:latest
+    container_name: project-planning-qa-agent-web
     restart: unless-stopped
     depends_on:
       app:

@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap tracks release-oriented improvements for KnowledgeOps Agent. Items may change as the project receives usage feedback and operational evidence.
+This roadmap tracks release-oriented improvements for Project Planning QA Agent. Items may change as the project receives usage feedback and operational evidence.
 
 ## v1.1.0 Focus
 

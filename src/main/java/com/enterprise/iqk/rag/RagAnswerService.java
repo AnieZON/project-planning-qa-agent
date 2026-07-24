@@ -2,6 +2,7 @@ package com.enterprise.iqk.rag;
 
 import com.enterprise.iqk.config.properties.RagProperties;
 import com.enterprise.iqk.llm.ModelRouter;
+import com.enterprise.iqk.retrieval.QueryRewriteService;
 import com.enterprise.iqk.security.TenantContext;
 import com.enterprise.iqk.service.TenantCostService;
 import io.micrometer.core.instrument.Counter;
@@ -36,6 +37,7 @@ public class RagAnswerService {
     private final RagProperties ragProperties;
     private final MeterRegistry meterRegistry;
     private final TenantCostService tenantCostService;
+    private final QueryRewriteService queryRewriteService;
 
     public RagResult answer(String prompt, String tenantId, String chatId, String conversationId, String modelProfile) {
         Timer.Sample pipelineSample = Timer.start(meterRegistry);
@@ -43,10 +45,12 @@ public class RagAnswerService {
 
         try {
             String normalizedTenantId = TenantContext.normalize(tenantId);
+            String rewrittenPrompt = queryRewriteService.rewrite(
+                    prompt, normalizedTenantId, chatId, modelProfile);
             String filterExpression = "tenant_id == '" + sanitizeFilterValue(normalizedTenantId) + "' && chat_id == '"
                     + sanitizeFilterValue(chatId) + "'";
             SearchRequest request = SearchRequest.builder()
-                    .query(prompt)
+                    .query(rewrittenPrompt)
                     .topK(ragProperties.getRetrieveTopK())
                     .similarityThreshold(ragProperties.getSimilarityThreshold())
                     .filterExpression(filterExpression)
@@ -62,24 +66,25 @@ public class RagAnswerService {
                         .build();
             }
 
-            List<Document> reranked = rerankWithMetrics(prompt, retrieved);
+            List<Document> reranked = rerankWithMetrics(rewrittenPrompt, retrieved);
             List<Document> selected = reranked.stream()
                     .limit(Math.max(1, ragProperties.getRerankTopK()))
                     .toList();
 
             String context = buildContext(selected);
             ModelRouter.ModelRouteDecision decision = modelRouter.resolve(modelProfile, "rag", normalizedTenantId, chatId);
-            long inputTokens = tenantCostService.estimateTokens(prompt + "\n" + context);
-            tenantCostService.assertBudget(normalizedTenantId, decision.costTier(), inputTokens, 600);
+            long inputTokens = tenantCostService.estimateTokens(prompt + "\n" + rewrittenPrompt + "\n" + context);
+            tenantCostService.assertBudget(normalizedTenantId, decision.costTier(), decision.model(), inputTokens, 600);
             String answer = chatClient.prompt()
                     .options(ChatOptions.builder().model(decision.model()).build())
                     .system("你是一个RAG问答助手。必须仅根据给定上下文作答，输出结尾附上引用编号，例如 [1][2]。如果上下文不足请明确说明。")
-                    .user("用户问题:%n%s%n%n上下文:%n%s%n".formatted(prompt, context))
+                    .user("用户原始问题:%n%s%n%n检索改写问题:%n%s%n%n上下文:%n%s%n"
+                            .formatted(prompt, rewrittenPrompt, context))
                     .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId))
                     .call()
                     .content();
             long outputTokens = tenantCostService.estimateTokens(answer);
-            tenantCostService.recordUsage(normalizedTenantId, decision.costTier(), inputTokens, outputTokens, "rag");
+            tenantCostService.recordUsage(normalizedTenantId, decision.costTier(), decision.model(), inputTokens, outputTokens, "rag");
 
             List<String> citations = selected.stream()
                     .map(this::citationText)

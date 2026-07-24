@@ -6,12 +6,12 @@ Set-Location $RepoRoot
 
 function Write-Step {
     param([string]$Message)
-    Write-Host "[knowledgeops-agent][install][win] $Message" -ForegroundColor Cyan
+    Write-Host "[project-planning-qa-agent][install][win] $Message" -ForegroundColor Cyan
 }
 
 function Fail {
     param([string]$Message)
-    Write-Host "[knowledgeops-agent][install][win][error] $Message" -ForegroundColor Red
+    Write-Host "[project-planning-qa-agent][install][win][error] $Message" -ForegroundColor Red
     exit 1
 }
 
@@ -86,7 +86,7 @@ if ([string]::IsNullOrWhiteSpace($apiKey)) {
     $apiKey = Get-EnvValue -Path $envFile -Key "OPENAI_API_KEY"
 }
 
-if ([string]::IsNullOrWhiteSpace($apiKey) -or $apiKey -eq "replace_me" -or $apiKey -eq "sk-local-dev-placeholder") {
+if ([string]::IsNullOrWhiteSpace($apiKey) -or $apiKey -eq "replace_me" -or $apiKey -eq "local_dev_placeholder") {
     $inputKey = Read-Host "Please enter OPENAI_API_KEY"
     if ([string]::IsNullOrWhiteSpace($inputKey)) {
         Fail "OPENAI_API_KEY cannot be empty."
@@ -102,7 +102,7 @@ if ($composeMode -eq "docker-compose-plugin") {
     docker-compose up --build -d
 }
 
-Write-Host "[knowledgeops-agent][install][win] Done." -ForegroundColor Green
+Write-Host "[project-planning-qa-agent][install][win] Done." -ForegroundColor Green
 Write-Host "- Frontend Console: http://localhost:8088"
 Write-Host "- Backend API:      http://localhost:8080"
 Write-Host "- RabbitMQ Console: http://localhost:15672"

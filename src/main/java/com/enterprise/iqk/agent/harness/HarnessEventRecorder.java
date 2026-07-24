@@ -22,7 +22,11 @@ public class HarnessEventRecorder {
         emit(action, "ACTION_STARTED", Map.of(
                 "action", action.action(),
                 "source", source,
+                "version", schema == null ? "unknown" : schema.version(),
                 "riskLevel", schema == null ? "unknown" : schema.riskLevel(),
+                "costLevel", schema == null ? "unknown" : schema.costLevel(),
+                "idempotent", schema != null && schema.idempotent(),
+                "parallelizable", schema != null && schema.parallelizable(),
                 "actionInput", payloadSanitizer.sanitizeActionInput(action, schema)
         ));
     }

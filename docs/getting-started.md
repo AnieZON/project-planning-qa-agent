@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide gets KnowledgeOps Agent running locally with Docker Compose and verifies the most important runtime surfaces.
+This guide gets Project Planning QA Agent running locally with Docker Compose and verifies the most important runtime surfaces.
 
 ## Prerequisites
 
@@ -11,8 +11,8 @@ This guide gets KnowledgeOps Agent running locally with Docker Compose and verif
 ## Start the Full Stack
 
 ```bash
-git clone https://github.com/however-yir/knowledgeops-agent.git
-cd knowledgeops-agent
+git clone https://github.com/your-github-username/project-planning-qa-agent.git
+cd project-planning-qa-agent
 ./scripts/demo.sh
 ```
 

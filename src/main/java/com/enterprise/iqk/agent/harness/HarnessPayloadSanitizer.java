@@ -67,6 +67,10 @@ public class HarnessPayloadSanitizer {
                 observation.source(),
                 limit(observation.payload(), MAX_STRING_LENGTH),
                 truncate(observation.errorMessage(), MAX_EVENT_STRING_LENGTH),
+                observation.errorType(),
+                observation.errorCode(),
+                observation.retryable(),
+                observation.metadata(),
                 observation.latencyMs()
         );
     }

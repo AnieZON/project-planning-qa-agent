@@ -1,6 +1,7 @@
 package com.enterprise.iqk.agent.harness;
 
 import com.enterprise.iqk.config.properties.AgentHarnessProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -10,7 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class HarnessEvaluationTest {
 
@@ -20,14 +23,20 @@ class HarnessEvaluationTest {
     @Test
     void fixedHarnessCasesCoverBuiltinMcpWorkspaceAndPolicy() throws Exception {
         Files.writeString(workspace.resolve("README.md"), "knowledgeops harness");
+        AgentToolOperationService operationService = mock(AgentToolOperationService.class);
+        when(operationService.prepare(any(), any()))
+                .thenAnswer(invocation -> AgentToolOperationService.OperationDecision.execute(null, invocation.getArgument(0)));
         AgentHarnessService service = new AgentHarnessService(
                 List.of(fakeBuiltinRuntime(), fakeMcpRuntime(), new WorkspaceRuntime(workspace)),
                 new ActionPolicyGuard(new ActionSchemaRegistry(), new AgentHarnessProperties()),
                 mock(HarnessEventRecorder.class),
-                new HarnessPayloadSanitizer()
+                new HarnessPayloadSanitizer(),
+                new SimpleMeterRegistry(),
+                mock(AgentToolGovernanceRecorder.class),
+                operationService
         );
 
-        AgentObservation builtin = service.execute(action("query_school", Map.of(), false));
+        AgentObservation builtin = service.execute(action("rag_search", Map.of("query", "project"), false));
         AgentObservation invalid = service.execute(action("add_course_reservation", Map.of("course", "Java"), false));
         AgentObservation mcp = service.execute(action("mcp_call",
                 Map.of("server", "demo", "tool", "echo", "arguments", Map.of("text", "ok")), true));
@@ -52,12 +61,12 @@ class HarnessEvaluationTest {
 
             @Override
             public boolean supports(String action) {
-                return "query_school".equals(action);
+                return "rag_search".equals(action);
             }
 
             @Override
             public AgentObservation execute(AgentAction action) {
-                return AgentObservation.success(source(), List.of("school-a"), 1);
+                return AgentObservation.success(source(), Map.of("answer", "project evidence"), 1);
             }
         };
     }

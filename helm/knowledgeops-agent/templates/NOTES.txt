@@ -1,7 +1,7 @@
-KnowledgeOps Agent has been installed.
+Project Planning QA Agent has been installed.
 
 Service:
-  {{ include "knowledgeops-agent.fullname" . }}:{{ .Values.service.port }}
+  {{ include "project-planning-qa-agent.fullname" . }}:{{ .Values.service.port }}
 
 Health:
   /actuator/health

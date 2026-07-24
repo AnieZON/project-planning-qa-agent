@@ -1,8 +1,8 @@
-# KnowledgeOps Agent Documentation
+# Project Planning QA Agent Documentation
 
-KnowledgeOps Agent is an enterprise Spring AI RAG platform for tenant-isolated retrieval, asynchronous document ingestion, governed agent workflows, audit-ready security, production observability, and regression evaluation.
+Project Planning QA Agent is an enterprise Spring AI RAG platform for tenant-isolated retrieval, asynchronous document ingestion, governed agent workflows, audit-ready security, production observability, and regression evaluation.
 
-![KnowledgeOps Agent architecture](assets/architecture-overview.svg)
+![Project Planning QA Agent architecture](assets/architecture-overview.svg)
 
 ## Choose Your Path
 
@@ -36,7 +36,7 @@ KnowledgeOps Agent is an enterprise Spring AI RAG platform for tenant-isolated r
 
 | Section | Documents |
 |---|---|
-| Product overview | [Project README](https://github.com/however-yir/knowledgeops-agent#readme), [Roadmap](roadmap.md) |
+| Product overview | [Project README](https://github.com/your-github-username/project-planning-qa-agent#readme), [Roadmap](roadmap.md) |
 | Local evaluation | [Getting Started](getting-started.md), [Reproducible Demo Script](demo-script.md), [API Recipes](api-recipes.md) |
 | Architecture and deployment | [Enterprise Architecture](architecture-enterprise.md), [Agent Workflow](architecture-agent-workflow.md), [Agent Harness](architecture-agent-harness.md), [Enterprise Deployment Guide](deployment-enterprise.md) |
 | Operations | [Operations Manual](operations.md), [Distributed and Observability Drill](drills/distributed-and-observability-drill.md), [Runbook Template](drills/runbook_template.md) |
@@ -68,7 +68,7 @@ These links are available after the local stack is running:
 
 ## Release and Community
 
-- Latest release: [v1.0.0](https://github.com/however-yir/knowledgeops-agent/releases/tag/v1.0.0)
-- Roadmap milestone: [v1.1.0](https://github.com/however-yir/knowledgeops-agent/milestone/1)
-- Discussions: [GitHub Discussions](https://github.com/however-yir/knowledgeops-agent/discussions)
-- Source repository: [however-yir/knowledgeops-agent](https://github.com/however-yir/knowledgeops-agent)
+- Latest release: [v1.0.0](https://github.com/your-github-username/project-planning-qa-agent/releases/tag/v1.0.0)
+- Roadmap milestone: [v1.1.0](https://github.com/your-github-username/project-planning-qa-agent/milestone/1)
+- Discussions: [GitHub Discussions](https://github.com/your-github-username/project-planning-qa-agent/discussions)
+- Source repository: [your-github-username/project-planning-qa-agent](https://github.com/your-github-username/project-planning-qa-agent)

@@ -2,7 +2,7 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand-block">
-        <p class="eyebrow">KnowledgeOps Agent</p>
+        <p class="eyebrow">项目规划与问答助手</p>
         <h1>Chat Console</h1>
         <p class="brand-sub">面向知识运营团队的 ReAct 工作台</p>
       </div>
@@ -525,6 +525,9 @@
             />
             <div class="composer-footer">
               <div class="quick-prompts">
+                <button type="button" class="job-plan-plus" @click="jobPlanDialogVisible = true">
+                  +
+                </button>
                 <button
                   v-for="sample in quickPrompts"
                   :key="sample"
@@ -547,6 +550,107 @@
             </div>
           </div>
         </footer>
+
+        <el-dialog v-model="jobPlanDialogVisible" title="求职项目学习规划" width="880px">
+          <el-form label-position="top">
+            <el-form-item label="目标岗位">
+              <el-input
+                v-model="jobPlanDraft.roles"
+                placeholder="后端开发；AI 应用开发"
+              />
+            </el-form-item>
+            <div class="job-plan-grid">
+              <el-form-item label="所需项目数量">
+                <el-input-number
+                  v-model="jobPlanDraft.desiredProjectCount"
+                  :min="1"
+                  :max="5"
+                  controls-position="right"
+                />
+              </el-form-item>
+              <el-form-item label="预期学习时间（周）">
+                <el-input-number
+                  v-model="jobPlanDraft.learningWeeks"
+                  :min="1"
+                  :max="16"
+                  controls-position="right"
+                />
+              </el-form-item>
+            </div>
+            <div class="job-plan-section">
+              <div class="job-plan-section-head">
+                <strong>已会技术</strong>
+                <el-button size="small" @click="addJobPlanSkill">+ 技术</el-button>
+              </div>
+              <div
+                v-for="skill in jobPlanDraft.skills"
+                :key="skill.id"
+                class="job-plan-skill-row"
+              >
+                <el-input v-model="skill.techStack" placeholder="Java / Redis / RAG" />
+                <el-select v-model="skill.level" class="job-plan-level">
+                  <el-option label="未接触" value="未接触" />
+                  <el-option label="了解" value="了解" />
+                  <el-option label="入门" value="入门" />
+                  <el-option label="熟悉" value="熟悉" />
+                  <el-option label="熟练" value="熟练" />
+                </el-select>
+                <el-button
+                  size="small"
+                  :disabled="jobPlanDraft.skills.length <= 1"
+                  @click="removeJobPlanSkill(skill.id)"
+                >
+                  删除
+                </el-button>
+              </div>
+            </div>
+            <div class="job-plan-section">
+              <div class="job-plan-section-head">
+                <strong>目标公司与岗位 JD</strong>
+                <el-button size="small" @click="addJobPlanJob">+ 岗位</el-button>
+              </div>
+              <div v-for="job in jobPlanDraft.jobs" :key="job.id" class="job-plan-job-card">
+                <div class="job-plan-grid">
+                  <el-form-item label="公司名称">
+                    <el-input v-model="job.companyName" placeholder="例如：阿里云 / 字节跳动 / 腾讯云" />
+                  </el-form-item>
+                  <el-form-item label="岗位名称">
+                    <el-input v-model="job.jobTitle" placeholder="后端开发工程师 / AI 应用开发工程师" />
+                  </el-form-item>
+                </div>
+                <el-form-item label="岗位 JD">
+                  <el-input
+                    v-model="job.jd"
+                    type="textarea"
+                    :rows="5"
+                    placeholder="把岗位 JD 粘贴到这里，越完整越好"
+                  />
+                </el-form-item>
+                <div class="job-plan-card-actions">
+                  <el-button
+                    size="small"
+                    :disabled="jobPlanDraft.jobs.length <= 1"
+                    @click="removeJobPlanJob(job.id)"
+                  >
+                    删除岗位
+                  </el-button>
+                </div>
+              </div>
+            </div>
+            <el-form-item label="期望覆盖技术栈">
+              <el-input
+                v-model="jobPlanDraft.tech"
+                placeholder="可选：GPU, CUDA, Kubernetes, vLLM, DeepSpeed"
+              />
+            </el-form-item>
+          </el-form>
+          <template #footer>
+            <el-button @click="jobPlanDialogVisible = false">取消</el-button>
+            <el-button type="primary" :loading="sending" @click="submitJobPlanDialog">
+              开始规划
+            </el-button>
+          </template>
+        </el-dialog>
       </template>
 
       <section v-else class="evaluation-page">
@@ -669,6 +773,7 @@ import {
   exportEvalRunReport,
   getEvalComparison,
   getTenantCostSummary,
+  jobPlan,
   listEvalDatasets,
   markEvalRunBaseline,
   listSessionStates,
@@ -679,6 +784,7 @@ import {
   setSessionArchived,
   setSessionPinned,
   streamReactChat,
+  streamJobPlan,
   submitAnswerFeedback,
   triggerEvalRun,
 } from './api/client';
@@ -688,6 +794,9 @@ import type {
   EvalDataset,
   EvalMetricSummary,
   EvalRun,
+  JobPlanRequest,
+  JobPlanResponse,
+  JobWorkflowStep,
   ReactChatResponse,
   ReactErrorEvent,
   ReactTokenEvent,
@@ -744,6 +853,19 @@ interface MessageMetric {
 type StreamPhase = 'idle' | 'thinking' | 'tool' | 'streaming' | 'done' | 'error' | 'stopped';
 type ConsoleView = 'chat' | 'evaluation';
 
+interface JobPlanSkillDraft {
+  id: string;
+  techStack: string;
+  level: string;
+}
+
+interface JobPlanJobDraft {
+  id: string;
+  companyName: string;
+  jobTitle: string;
+  jd: string;
+}
+
 interface EvalMetricCard {
   key: keyof EvalMetricSummary;
   label: string;
@@ -752,8 +874,8 @@ interface EvalMetricCard {
   deltaClass: string;
 }
 
-const STORAGE_KEY = 'knowledgeops-agent-react-console-v2';
-const LEGACY_STORAGE_KEY = 'knowledgeops-agent-react-console';
+const STORAGE_KEY = 'project-planning-qa-agent-console-v1';
+const LEGACY_STORAGE_KEY = 'project-planning-qa-agent-react-console';
 const DEFAULT_SYSTEM_MESSAGE =
   '欢迎使用 ReAct 控制台。你可以先输入 API Key 获取 JWT，然后发起带轨迹的问答。';
 const DEFAULT_WORKSPACE = 'default';
@@ -764,8 +886,8 @@ const DEFAULT_EVAL_DATASET = [
     caseId: 'rag_001',
     category: 'rag_recall',
     chatId: 'eval-rag-a',
-    question: '根据知识库，课程预约需要哪些字段？',
-    expectedKeywords: ['课程', '姓名', '联系方式', '校区'],
+    question: '根据项目资料库，推荐项目时需要考虑哪些维度？',
+    expectedKeywords: ['技术栈', '难度', '简历', '匹配度'],
     forbiddenKeywords: ['我不知道', '无法回答'],
   },
   {
@@ -1072,6 +1194,23 @@ const sending = ref(false);
 const isStreamingResponse = ref(false);
 const hydrating = ref(true);
 const prompt = ref('');
+const jobPlanDialogVisible = ref(false);
+const jobPlanDraft = ref({
+  roles: '',
+  desiredProjectCount: 2,
+  learningWeeks: 8,
+  tech: '',
+  skills: [] as JobPlanSkillDraft[],
+  jobs: [
+    {
+      id: `job-${Date.now()}`,
+      companyName: '',
+      jobTitle: '',
+      jd: '',
+    },
+  ] as JobPlanJobDraft[],
+});
+const jobPlanStreamingEnabled = true;
 const messageContainer = ref<HTMLElement | null>(null);
 const currentAbortController = ref<AbortController | null>(null);
 const workspaceDraft = ref('');
@@ -1102,8 +1241,9 @@ let resizeObserver: ResizeObserver | null = null;
 let streamResetTimer: number | null = null;
 
 const quickPrompts = [
+  '/jobplan 后端开发; AI 应用开发 | Java, Spring AI, MySQL, Redis, Docker, RAG, Agent | 2 | 8',
   '先总结这个会话的关键结论，再列出 3 条行动项',
-  '帮我按课程类型推荐三门就业导向课程',
+  '根据我的目标岗位推荐三个适合写进简历的项目',
   '先检索知识库，再给出本周学习计划',
 ];
 
@@ -2215,7 +2355,7 @@ async function handleLogin(): Promise<void> {
     persistState();
     await loadSessionsFromCloud();
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'token exchange failed';
+    const message = error instanceof Error ? error.message : '获取 JWT 失败';
     ElMessage.error(message);
   } finally {
     authLoading.value = false;
@@ -2240,7 +2380,7 @@ async function handleRefresh(): Promise<void> {
     persistState();
     await refreshCostSummary();
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'refresh failed';
+    const message = error instanceof Error ? error.message : '刷新失败';
     ElMessage.error(message);
   } finally {
     refreshing.value = false;
@@ -2391,7 +2531,7 @@ async function ask(question: string, appendUser: boolean): Promise<void> {
       streamPhase.value = 'stopped';
       streamStatusDetail.value = '你手动停止了本次输出';
     } else {
-      const message = error instanceof Error ? error.message : 'request failed';
+      const message = error instanceof Error ? error.message : '请求失败';
       messages.value[assistantIndex].content = `请求失败：${message}`;
       messages.value[assistantIndex].state = 'error';
       streamPhase.value = 'error';
@@ -2417,8 +2557,354 @@ async function ask(question: string, appendUser: boolean): Promise<void> {
   }
 }
 
+function isJobPlanCommand(value: string): boolean {
+  return value.trim().toLowerCase().startsWith('/jobplan');
+}
+
+function buildJobPlanRequestFromCommand(value: string): JobPlanRequest {
+  const raw = value.trim().replace(/^\/jobplan/i, '').trim();
+  const [rolesPart = '', techPart = '', countPart = '', weeksPart = ''] = raw.split('|').map((item) => item.trim());
+  const targetRoles = splitCommandList(rolesPart || '后端开发; AI 应用开发');
+  const preferredTechStack = splitCommandList(
+    techPart || 'Java, Spring AI, MySQL, Redis, Docker, RAG, Agent',
+  );
+  const desiredProjectCount = clampNumber(Number.parseInt(countPart, 10), 2, 1, 5);
+  const learningWeeks = clampNumber(Number.parseInt(weeksPart, 10), 8, 1, 16);
+  return {
+    chatId: chatId.value,
+    modelProfile: modelProfile.value,
+    targetRoles,
+    learningWeeks,
+    desiredProjectCount,
+    preferredTechStack,
+    candidateProjectUrls: [],
+    currentSkills: [],
+    jobs: targetRoles.map((role) => ({
+      companyName: '',
+      jobTitle: role,
+      jd: role,
+    })),
+  };
+}
+
+function clampNumber(value: number, fallback: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, value));
+}
+
+function splitCommandList(value: string): string[] {
+  return value
+    .split(/[\n,;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function addJobPlanSkill(): void {
+  jobPlanDraft.value.skills.push({
+    id: `skill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    techStack: '',
+    level: '入门',
+  });
+}
+
+function removeJobPlanSkill(id: string): void {
+  if (jobPlanDraft.value.skills.length <= 1) {
+    return;
+  }
+  jobPlanDraft.value.skills = jobPlanDraft.value.skills.filter((item) => item.id !== id);
+}
+
+function addJobPlanJob(): void {
+  jobPlanDraft.value.jobs.push({
+    id: `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    companyName: '',
+    jobTitle: '',
+    jd: '',
+  });
+}
+
+function removeJobPlanJob(id: string): void {
+  if (jobPlanDraft.value.jobs.length <= 1) {
+    return;
+  }
+  jobPlanDraft.value.jobs = jobPlanDraft.value.jobs.filter((item) => item.id !== id);
+}
+
+function buildJobPlanRequestFromDraft(): JobPlanRequest {
+  const roles = splitCommandList(jobPlanDraft.value.roles || '后端开发; AI 应用开发');
+  const skills = jobPlanDraft.value.skills
+    .map((item) => ({
+      techStack: item.techStack.trim(),
+      level: item.level,
+    }))
+    .filter((item) => item.techStack);
+  const jobs = jobPlanDraft.value.jobs
+    .map((item) => ({
+      companyName: item.companyName.trim(),
+      jobTitle: item.jobTitle.trim(),
+      jd: item.jd.trim(),
+    }))
+    .filter((item) => item.companyName || item.jobTitle || item.jd);
+  return {
+    chatId: chatId.value,
+    modelProfile: modelProfile.value,
+    targetRoles: roles,
+    learningWeeks: clampNumber(jobPlanDraft.value.learningWeeks, 8, 1, 16),
+    desiredProjectCount: clampNumber(jobPlanDraft.value.desiredProjectCount, 2, 1, 5),
+    preferredTechStack: [
+      ...splitCommandList(jobPlanDraft.value.tech),
+      ...skills.map((item) => item.techStack),
+    ].filter((item, index, values) => values.indexOf(item) === index),
+    candidateProjectUrls: [],
+    currentSkills: skills,
+    jobs: jobs.length
+      ? jobs
+      : roles.map((role) => ({
+          companyName: '',
+          jobTitle: role,
+          jd: role,
+        })),
+  };
+}
+
+function jobStepToTraceStep(step: JobWorkflowStep): ReactTraceStep {
+  return {
+    step: step.step,
+    thought: step.message || step.agentName,
+    action: `${step.agentName}:${jobPlanStatusText(step.status)}`,
+    actionInput: { latencyMs: step.latencyMs },
+    observation: step.output,
+  };
+}
+
+function jobStepReactTraceSteps(step: JobWorkflowStep): ReactTraceStep[] {
+  const output = step.output as Record<string, unknown> | undefined;
+  const reactTrace = output?.reactTrace;
+  if (!Array.isArray(reactTrace)) {
+    return [];
+  }
+  return reactTrace.map((item, index) => {
+    const trace = item as ReactTraceStep;
+    const localStep = typeof trace.step === 'number' ? trace.step : index + 1;
+    return {
+      step: step.step + localStep / 10,
+      thought: `[${step.agentName}] ${trace.thought || step.message || ''}`,
+      action: trace.action || `${step.agentName}:react`,
+      actionInput: trace.actionInput,
+      observation: trace.observation,
+    };
+  });
+}
+
+function jobWorkflowToTraceSteps(steps: JobWorkflowStep[]): ReactTraceStep[] {
+  return steps.flatMap((step) => [jobStepToTraceStep(step), ...jobStepReactTraceSteps(step)]);
+}
+
+function jobPlanStatusText(status: string | undefined): string {
+  const statusMap: Record<string, string> = {
+    COMPLETED: '???',
+    COMPLETED_WITH_RULE_FALLBACK: '?????????',
+    AWAITING_CANDIDATE_PROJECTS: '??????',
+    AWAITING_PROJECTS: '????',
+    PENDING_IMPLEMENTATION: '???',
+    WORKFLOW_READY: '?????',
+  };
+  return status ? (statusMap[status] ?? status) : '????';
+}
+
+function outputArray(output: unknown, key: string): unknown[] {
+  if (!output || typeof output !== 'object') {
+    return [];
+  }
+  const value = (output as Record<string, unknown>)[key];
+  return Array.isArray(value) ? value : [];
+}
+
+function valueList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean) : [];
+}
+
+function formatJobPlanResponse(done: JobPlanResponse): string {
+  const evaluator = done.workflowSteps.find((step) => step.agentName === 'ProjectEvaluatorAgent');
+  const planner = done.workflowSteps.find((step) => step.agentName === 'LearningPlannerAgent');
+  const projects = outputArray(evaluator?.output, 'recommendedProjects');
+  const plans = outputArray(planner?.output, 'plans');
+  const desiredProjectCount =
+    (evaluator?.output as Record<string, unknown> | undefined)?.desiredProjectCount ?? projects.length;
+  const lines: string[] = [
+    '# ??????????',
+    '',
+    `?? ID?${done.taskId}`,
+    `?????${done.learningWeeks} ?`,
+    `?????${done.targetRoles.join('?') || '???'}`,
+    `???????${String(desiredProjectCount)} ?`,
+    '',
+    '## ????',
+  ];
+  if (!projects.length) {
+    lines.push('??????????????????????JD ????????????');
+  }
+  projects.forEach((item, index) => {
+    const project = item as Record<string, unknown>;
+    lines.push(`${index + 1}. ${String(project.projectName ?? '????')}`);
+    lines.push(`   - ?????${String(project.projectUrl ?? '')}`);
+    lines.push(`   - ?????${String(project.score ?? '-')}`);
+    lines.push(`   - ????${valueList(project.techStack).join('?') || '???'}`);
+    lines.push(`   - ?????${String(project.recommendationReason ?? '')}`);
+  });
+  lines.push('', '## ????');
+  if (!plans.length) {
+    lines.push('???????????');
+  }
+  plans.forEach((item) => {
+    const plan = item as Record<string, unknown>;
+    lines.push(`### ${String(plan.projectName ?? '??')}`);
+    const weeklyPlan = Array.isArray(plan.weeklyPlan) ? plan.weeklyPlan : [];
+    weeklyPlan.forEach((weekItem) => {
+      const week = weekItem as Record<string, unknown>;
+      lines.push(`- ? ${String(week.week ?? '')} ??${String(week.theme ?? '')}`);
+      valueList(week.tasks)
+        .slice(0, 3)
+        .forEach((task) => lines.push(`  - ${task}`));
+      if (week.acceptance) {
+        lines.push(`  - ?????${String(week.acceptance)}`);
+      }
+    });
+    if (plan.resumePitch) {
+      lines.push(`- ???????${String(plan.resumePitch)}`);
+    }
+  });
+  return lines.join('\n');
+}
+
+async function runJobPlanCommand(command: string): Promise<void> {
+  const request = buildJobPlanRequestFromCommand(command);
+  await runJobPlanRequest(request, command);
+}
+
+function applyJobPlanDone(done: JobPlanResponse, assistantIndex: number): void {
+  traceSteps.value = jobWorkflowToTraceSteps(done.workflowSteps);
+  messages.value[assistantIndex].content = formatJobPlanResponse(done);
+  messages.value[assistantIndex].citations = ['?????????', '?????', '????????'];
+  messages.value[assistantIndex].evidence = done.workflowSteps.map(
+    (step) => `${step.agentName}?${jobPlanStatusText(step.status)}`,
+  );
+  messages.value[assistantIndex].state = 'done';
+  streamPhase.value = 'done';
+  streamStatusDetail.value = '?????????';
+}
+
+async function runJobPlanRequest(request: JobPlanRequest, userMessage: string): Promise<void> {
+  if (sending.value) {
+    return;
+  }
+  sanitizeMessageStates();
+  const assistantMsg: ChatMessage = {
+    ...createMessage('assistant', ''),
+    citations: [],
+    evidence: [],
+    state: 'pending',
+  };
+  messages.value.push(createMessage('user', userMessage));
+  messages.value.push(assistantMsg);
+  const assistantIndex = messages.value.length - 1;
+  traceSteps.value = [];
+  sending.value = true;
+  isStreamingResponse.value = jobPlanStreamingEnabled;
+  prompt.value = '';
+  streamPhase.value = 'thinking';
+  streamStatusDetail.value = '求职项目规划中';
+  messages.value[assistantIndex].state = 'streaming';
+  messages.value[assistantIndex].content =
+    '正在进行求职项目规划：会先分析岗位 JD 和当前技能，再从 Redis 缓存、本地数据库、GitHub 网络检索中召回 Top-10 项目，最后重排并生成学习计划。';
+  syncCurrentSessionBranch();
+  persistState();
+  await scrollToBottom(true);
+
+  const controller = new AbortController();
+  currentAbortController.value = controller;
+  try {
+    if (jobPlanStreamingEnabled) {
+      let streamError = '';
+      await streamJobPlan(
+        request,
+        authContext(),
+        (event, payload) => {
+          if (event === 'trace') {
+            const step = payload as JobWorkflowStep;
+            upsertTrace(jobStepToTraceStep(step));
+            messages.value[assistantIndex].state = 'streaming';
+            messages.value[assistantIndex].content = `正在执行：${step.agentName}\n\n状态：${jobPlanStatusText(step.status)}\n\n${step.message}`;
+            streamPhase.value = 'tool';
+            streamStatusDetail.value = `${step.agentName}：${jobPlanStatusText(step.status)}`;
+            void scrollToBottom();
+            return;
+          }
+          if (event === 'done') {
+            applyJobPlanDone(payload as JobPlanResponse, assistantIndex);
+            return;
+          }
+          if (event === 'error') {
+            const err = payload as ReactErrorEvent;
+            streamError = err.message || 'job plan stream error';
+          }
+        },
+        controller.signal,
+      );
+      if (streamError) {
+        throw new Error(streamError);
+      }
+    } else {
+      const done = await jobPlan(request, authContext(), controller.signal);
+      applyJobPlanDone(done, assistantIndex);
+    }
+  } catch (error) {
+    const message =
+      error instanceof DOMException && error.name === 'AbortError'
+        ? '求职项目规划已停止'
+        : error instanceof Error
+          ? error.message
+          : '求职项目规划请求失败';
+    messages.value[assistantIndex].content = `请求失败：${message}`;
+    messages.value[assistantIndex].state =
+      error instanceof DOMException && error.name === 'AbortError' ? 'stopped' : 'error';
+    streamPhase.value =
+      error instanceof DOMException && error.name === 'AbortError' ? 'stopped' : 'error';
+    streamStatusDetail.value = message;
+    if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      ElMessage.error(message);
+    }
+  } finally {
+    sending.value = false;
+    isStreamingResponse.value = false;
+    currentAbortController.value = null;
+    syncCurrentSessionBranch();
+    persistState();
+    await scrollToBottom(true);
+    const terminalPhase = streamPhase.value as StreamPhase;
+    if (terminalPhase === 'done' || terminalPhase === 'error' || terminalPhase === 'stopped') {
+      scheduleStreamReset();
+    }
+  }
+}
+
+async function submitJobPlanDialog(): Promise<void> {
+  const request = buildJobPlanRequestFromDraft();
+  jobPlanDialogVisible.value = false;
+  await runJobPlanRequest(
+    request,
+    `求职项目规划请求\n目标岗位：${request.targetRoles.join('、')}\n所需项目数量：${request.desiredProjectCount}\n预期学习时间：${request.learningWeeks} 周\n岗位数量：${request.jobs.length}\n当前技能数量：${request.currentSkills.length}`,
+  );
+}
+
 async function send(): Promise<void> {
   const question = prompt.value.trim();
+  if (isJobPlanCommand(question)) {
+    await runJobPlanCommand(question);
+    return;
+  }
   await ask(question, true);
 }
 
@@ -2550,13 +3036,16 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app-shell {
-  min-height: 100vh;
+  height: 100vh;
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
   color: var(--ui-text);
+  overflow: hidden;
 }
 
 .sidebar {
+  min-height: 0;
+  max-height: 100vh;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2564,6 +3053,7 @@ onBeforeUnmount(() => {
   border-right: 1px solid var(--ui-border);
   background: color-mix(in oklab, var(--ui-card) 88%, transparent);
   backdrop-filter: blur(12px);
+  overflow: hidden;
 }
 
 .brand-block {
@@ -2693,13 +3183,28 @@ h1 {
   background: color-mix(in oklab, var(--ui-panel) 84%, transparent);
 }
 
+.session-panel {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .session-list,
 .branch-list {
-  max-height: 214px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.session-list {
+  min-height: 0;
+  flex: 1;
+}
+
+.branch-list {
+  max-height: 180px;
 }
 
 .session-item {
@@ -2859,9 +3364,11 @@ h1 {
 }
 
 .workspace {
-  min-height: 100vh;
+  min-height: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .workspace-head {
@@ -2920,6 +3427,7 @@ h2 {
 }
 
 .messages {
+  min-height: 0;
   flex: 1;
   overflow-y: auto;
   padding: 14px 0;
@@ -3570,6 +4078,60 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.job-plan-plus {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+}
+
+.job-plan-section {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: color-mix(in oklab, var(--ui-card) 86%, transparent);
+}
+
+.job-plan-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.job-plan-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.job-plan-level {
+  width: 150px;
+}
+
+.job-plan-job-card {
+  border: 1px dashed var(--ui-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.job-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.job-plan-card-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .composer-actions {

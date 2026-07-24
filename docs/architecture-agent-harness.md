@@ -14,7 +14,7 @@ model decision
 
 ## 当前范围
 
-当前实现是 Harness MVP：内置业务工具默认可用；MCP 与 Workspace runtime 已接入，但都要求
+当前实现是 Harness MVP：内置 RAG 工具默认可用；MCP 与 Workspace runtime 已接入，但都要求
 `AgentAction.trustedRuntimeAccess=true`。普通 ReAct 对话创建的 action 默认没有该权限，因此不会因为模型输出伪造而执行文件、命令或外部工具。受信动作必须先走 `/ai/harness/actions/preview` 生成一次性确认 token，再走 `/ai/harness/actions/execute/{token}` 执行。
 
 | Component | Responsibility |
@@ -24,7 +24,7 @@ model decision
 | `ActionPolicyGuard` | 对模型请求的 action 做白名单、schema、trusted runtime 校验 |
 | `AgentHarnessService` | 选择 runtime、执行 action、生成 observation、写入 action 事件 |
 | `AgentRuntime` | runtime 扩展接口 |
-| `BuiltinToolRuntime` | 执行当前内置工具：课程、预约、RAG 检索 |
+| `BuiltinToolRuntime` | 执行当前内置工具：RAG 检索 |
 | `McpToolRuntime` | 通过 `McpToolAdapter` 白名单适配器调用 MCP 工具 |
 | `WorkspaceRuntime` | 在项目根目录内执行受限的文件、搜索、写入和命令动作 |
 | `TrustedActionService` | 生成受信 runtime 的 preview、一次性确认 token 与 execute 入口 |
@@ -35,9 +35,6 @@ model decision
 
 `BuiltinToolRuntime` 当前支持：
 
-- `query_school`
-- `query_course`
-- `add_course_reservation`
 - `rag_search`
 
 `finish` 不属于 runtime action，它仍由 ReAct service 处理，因为它代表循环结束而不是工具调用。
@@ -48,9 +45,6 @@ Harness 当前注册的 action：
 
 | Action | Runtime | Trust | Required input |
 |---|---|---|---|
-| `query_school` | builtin | default | - |
-| `query_course` | builtin | default | - |
-| `add_course_reservation` | builtin | default | `course`, `studentName`, `contactInfo`, `school` |
 | `rag_search` | builtin | default | - |
 | `mcp_call` | mcp | trusted | `server`, `tool`, `arguments` |
 | `workspace_list_files` | workspace | trusted | - |

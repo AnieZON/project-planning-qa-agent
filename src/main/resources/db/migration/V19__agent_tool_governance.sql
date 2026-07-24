@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS agent_tool_descriptor (
+    tool_name VARCHAR(96) PRIMARY KEY,
+    display_name VARCHAR(160) NOT NULL,
+    description VARCHAR(512) NOT NULL,
+    runtime VARCHAR(64) NOT NULL,
+    version VARCHAR(32) NOT NULL DEFAULT '1.0.0',
+    risk_level VARCHAR(32) NOT NULL,
+    cost_level VARCHAR(32) NOT NULL DEFAULT 'low',
+    trusted_only TINYINT(1) NOT NULL DEFAULT 0,
+    idempotent TINYINT(1) NOT NULL DEFAULT 1,
+    parallelizable TINYINT(1) NOT NULL DEFAULT 1,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    rollout_percent INT NOT NULL DEFAULT 100,
+    timeout_ms INT NOT NULL DEFAULT 5000,
+    parameter_schema_json JSON NOT NULL,
+    output_schema_json JSON NOT NULL,
+    error_schema_json JSON NOT NULL,
+    permission_metadata_json JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT chk_agent_tool_rollout_percent CHECK (rollout_percent BETWEEN 0 AND 100)
+);
+
+CREATE TABLE IF NOT EXISTS agent_tool_invocation_log (
+    invocation_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tenant_id VARCHAR(64) NULL,
+    task_id VARCHAR(64) NULL,
+    step_id VARCHAR(64) NULL,
+    tool_name VARCHAR(96) NOT NULL,
+    runtime VARCHAR(64) NOT NULL,
+    version VARCHAR(32) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    risk_level VARCHAR(32) NOT NULL,
+    cost_level VARCHAR(32) NOT NULL,
+    error_type VARCHAR(64) NULL,
+    error_code VARCHAR(96) NULL,
+    retryable TINYINT(1) NOT NULL DEFAULT 0,
+    latency_ms BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_agent_tool_invocation_tool_time (tool_name, created_at),
+    INDEX idx_agent_tool_invocation_task_step (task_id, step_id),
+    INDEX idx_agent_tool_invocation_status_time (status, created_at)
+);

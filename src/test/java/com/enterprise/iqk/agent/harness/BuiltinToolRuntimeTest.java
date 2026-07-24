@@ -1,7 +1,6 @@
 package com.enterprise.iqk.agent.harness;
 
 import com.enterprise.iqk.rag.RagAnswerService;
-import com.enterprise.iqk.tools.CourseTools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,7 +9,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -18,7 +16,6 @@ class BuiltinToolRuntimeTest {
 
     @Test
     void executeRagSearchReturnsTraceFriendlyObservation() {
-        CourseTools courseTools = mock(CourseTools.class);
         RagAnswerService ragAnswerService = mock(RagAnswerService.class);
         when(ragAnswerService.answer(
                 eq("java cache"),
@@ -31,7 +28,7 @@ class BuiltinToolRuntimeTest {
                 .citations(List.of("source=doc, chunk=1"))
                 .evidence(List.of("evidence"))
                 .build());
-        BuiltinToolRuntime runtime = new BuiltinToolRuntime(courseTools, ragAnswerService);
+        BuiltinToolRuntime runtime = new BuiltinToolRuntime(ragAnswerService);
 
         AgentObservation observation = runtime.execute(new AgentAction(
                 "rag_search",
@@ -54,10 +51,9 @@ class BuiltinToolRuntimeTest {
     }
 
     @Test
-    void executeReservationRejectsMissingRequiredFields() {
-        CourseTools courseTools = mock(CourseTools.class);
+    void executeLegacyReservationActionIsUnsupported() {
         RagAnswerService ragAnswerService = mock(RagAnswerService.class);
-        BuiltinToolRuntime runtime = new BuiltinToolRuntime(courseTools, ragAnswerService);
+        BuiltinToolRuntime runtime = new BuiltinToolRuntime(ragAnswerService);
 
         AgentObservation observation = runtime.execute(new AgentAction(
                 "add_course_reservation",
@@ -73,16 +69,14 @@ class BuiltinToolRuntimeTest {
         assertThat(observation.toMap())
                 .containsEntry("status", "error")
                 .containsEntry("source", "builtin")
-                .containsEntry("message", "missing required fields for reservation");
-        verifyNoInteractions(courseTools, ragAnswerService);
+                .containsEntry("message", "unsupported action: add_course_reservation");
+        verifyNoInteractions(ragAnswerService);
     }
 
     @Test
-    void executeSchoolQueryDelegatesToCourseTools() {
-        CourseTools courseTools = mock(CourseTools.class);
+    void executeLegacySchoolQueryIsUnsupported() {
         RagAnswerService ragAnswerService = mock(RagAnswerService.class);
-        when(courseTools.querySchool()).thenReturn(List.of());
-        BuiltinToolRuntime runtime = new BuiltinToolRuntime(courseTools, ragAnswerService);
+        BuiltinToolRuntime runtime = new BuiltinToolRuntime(ragAnswerService);
 
         AgentObservation observation = runtime.execute(new AgentAction(
                 "query_school",
@@ -96,9 +90,9 @@ class BuiltinToolRuntimeTest {
         ));
 
         assertThat(observation.toMap())
-                .containsEntry("status", "success")
-                .containsEntry("data", List.of());
-        verify(courseTools).querySchool();
+                .containsEntry("status", "error")
+                .containsEntry("source", "builtin")
+                .containsEntry("message", "unsupported action: query_school");
         verifyNoInteractions(ragAnswerService);
     }
 }

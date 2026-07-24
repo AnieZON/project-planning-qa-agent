@@ -25,6 +25,7 @@ public class HybridRetrievalService {
     private final KeywordRetriever keywordRetriever;
     private final GraphRetriever graphRetriever;
     private final WebRetriever webRetriever;
+    private final QueryRewriteService queryRewriteService;
     private final MeterRegistry meterRegistry;
 
     private static final double VECTOR_WEIGHT = 0.40;
@@ -37,14 +38,15 @@ public class HybridRetrievalService {
         Timer.Sample sample = Timer.start(meterRegistry);
         String outcome = "error";
         try {
+            String rewrittenQuery = queryRewriteService.rewrite(query, tenantId, chatId, null);
             CompletableFuture<List<ScoredDocument>> vectorFuture = retrieveAsync("vector",
-                    () -> vectorRetriever.retrieve(query, tenantId, chatId), VECTOR_WEIGHT);
+                    () -> vectorRetriever.retrieve(rewrittenQuery, tenantId, chatId), VECTOR_WEIGHT);
             CompletableFuture<List<ScoredDocument>> keywordFuture = retrieveAsync("keyword",
-                    () -> keywordRetriever.retrieve(query, tenantId, chatId, topK), KEYWORD_WEIGHT);
+                    () -> keywordRetriever.retrieve(rewrittenQuery, tenantId, chatId, topK), KEYWORD_WEIGHT);
             CompletableFuture<List<ScoredDocument>> graphFuture = retrieveAsync("graph",
-                    () -> graphRetriever.retrieve(query, tenantId, topK), GRAPH_WEIGHT);
+                    () -> graphRetriever.retrieve(rewrittenQuery, tenantId, topK), GRAPH_WEIGHT);
             CompletableFuture<List<ScoredDocument>> webFuture = retrieveAsync("web",
-                    () -> webRetriever.retrieve(query, topK), WEB_WEIGHT);
+                    () -> webRetriever.retrieve(rewrittenQuery, topK), WEB_WEIGHT);
 
             List<ScoredDocument> allDocs = Stream.of(vectorFuture, keywordFuture, graphFuture, webFuture)
                     .flatMap(future -> future.join().stream())

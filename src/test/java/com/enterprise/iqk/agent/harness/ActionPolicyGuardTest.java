@@ -14,14 +14,14 @@ class ActionPolicyGuardTest {
 
     @Test
     void rejectsMissingRequiredFields() {
-        AgentAction action = new AgentAction("add_course_reservation",
-                Map.of("course", "Java"), "prompt", "tenant", "chat", "balanced", "", "");
+        AgentAction action = new AgentAction("mcp_call",
+                Map.of("server", "demo"), "prompt", "tenant", "chat", "balanced", "", "", true);
 
         ActionPolicyDecision decision = guard.evaluate(action);
 
         assertThat(decision.allowed()).isFalse();
         assertThat(decision.code()).isEqualTo("invalid_action_input");
-        assertThat(decision.message()).contains("studentName", "contactInfo", "school");
+        assertThat(decision.message()).contains("tool", "arguments");
     }
 
     @Test
@@ -50,13 +50,24 @@ class ActionPolicyGuardTest {
 
     @Test
     void rejectsUnknownFields() {
-        AgentAction action = new AgentAction("query_course",
-                Map.of("type", "Java", "extra", "x"), "prompt", "tenant", "chat", "balanced", "", "");
+        AgentAction action = new AgentAction("rag_search",
+                Map.of("query", "project", "extra", "x"), "prompt", "tenant", "chat", "balanced", "", "");
 
         ActionPolicyDecision decision = guard.evaluate(action);
 
         assertThat(decision.allowed()).isFalse();
         assertThat(decision.message()).contains("unknown field(s): extra");
+    }
+
+    @Test
+    void rejectsRemovedCourseToolSchema() {
+        AgentAction action = new AgentAction("query_course",
+                Map.of("sorts", "fastest"), "prompt", "tenant", "chat", "balanced", "", "");
+
+        ActionPolicyDecision decision = guard.evaluate(action);
+
+        assertThat(decision.allowed()).isFalse();
+        assertThat(decision.code()).isEqualTo("unsupported_action");
     }
 
     @Test
@@ -75,7 +86,7 @@ class ActionPolicyGuardTest {
     @Test
     void rejectsTenantDeniedActionsFromConfiguration() {
         AgentHarnessProperties properties = new AgentHarnessProperties();
-        properties.getTenantAllowedActions().put("tenant-a", java.util.Set.of("query_school"));
+        properties.getTenantAllowedActions().put("tenant-a", java.util.Set.of("mcp_call"));
         ActionPolicyGuard localGuard = new ActionPolicyGuard(new ActionSchemaRegistry(), properties);
 
         ActionPolicyDecision decision = localGuard.evaluate(new AgentAction("rag_search",

@@ -9,9 +9,9 @@ clients:
   - url: http://loki:3100/loki/api/v1/push
 
 scrape_configs:
-  - job_name: knowledgeops-agent-logs
+  - job_name: project-planning-qa-agent-logs
     static_configs:
       - targets: [localhost]
         labels:
-          job: knowledgeops-agent
-          __path__: /var/log/knowledgeops-agent/*.log
+          job: project-planning-qa-agent
+          __path__: /var/log/project-planning-qa-agent/*.log

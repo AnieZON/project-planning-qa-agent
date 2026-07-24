@@ -207,6 +207,15 @@ public class WorkspaceRuntime implements AgentRuntime {
         if (!isAllowedCommand(command)) {
             return Map.of("status", "error", "message", "command is not allowed");
         }
+        if (command.size() == 1 && "pwd".equals(command.get(0))) {
+            return Map.of(
+                    "exitCode", 0,
+                    "stdout", workspaceRoot.toString(),
+                    "stderr", "",
+                    "output", workspaceRoot.toString(),
+                    "truncated", false
+            );
+        }
         int defaultTimeout = Math.max(1, harnessProperties.getWorkspace().getCommandTimeoutSeconds());
         int timeoutSeconds = Math.min(Math.max(intVal(input.get("timeoutSeconds"), defaultTimeout), 1), 30);
         ProcessBuilder builder = new ProcessBuilder(command);

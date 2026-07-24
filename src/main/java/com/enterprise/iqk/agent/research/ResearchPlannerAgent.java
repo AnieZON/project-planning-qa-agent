@@ -30,7 +30,7 @@ public class ResearchPlannerAgent {
 
         ModelRouter.ModelRouteDecision decision = modelRouter.resolve(modelProfile, "research", tenantId, topic);
         long inputTokens = tenantCostService.estimateTokens(prompt);
-        tenantCostService.assertBudget(tenantId, decision.costTier(), inputTokens, 600);
+        tenantCostService.assertBudget(tenantId, decision.costTier(), decision.model(), inputTokens, 600);
 
         String raw = chatClient.prompt()
                 .options(ChatOptions.builder().model(decision.model()).build())
@@ -40,7 +40,7 @@ public class ResearchPlannerAgent {
                 .content();
 
         long outputTokens = tenantCostService.estimateTokens(raw);
-        tenantCostService.recordUsage(tenantId, decision.costTier(), inputTokens, outputTokens, "research_planner");
+        tenantCostService.recordUsage(tenantId, decision.costTier(), decision.model(), inputTokens, outputTokens, "research_planner");
 
         try {
             String json = extractJson(raw);

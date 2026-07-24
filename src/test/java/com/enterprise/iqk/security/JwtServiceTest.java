@@ -26,5 +26,20 @@ class JwtServiceTest {
         assertEquals("ADMIN", identity.getRoles().get(0));
         assertEquals("chat:write", identity.getPermissions().get(0));
         assertEquals("tenant-a", identity.getTenantId());
+        assertEquals("free", identity.getPlan());
+    }
+
+    @Test
+    void shouldIssueAndParsePlanClaim() {
+        SecurityProperties properties = new SecurityProperties();
+        properties.setJwtSecret("test-secret-test-secret-test-secret-test-secret");
+        properties.setJwtExpireMinutes(30);
+
+        JwtService jwtService = new JwtService(properties);
+        String token = jwtService.issueToken("bob", List.of("USER"), List.of("chat:write"), "tenant-a", "pro");
+
+        AuthIdentity identity = jwtService.parse(token);
+        assertNotNull(identity);
+        assertEquals("pro", identity.getPlan());
     }
 }

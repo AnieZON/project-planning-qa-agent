@@ -11,6 +11,8 @@ import type {
   EvalRun,
   EvalRunRequest,
   FeedbackRequest,
+  JobPlanRequest,
+  JobPlanResponse,
   ReactChatRequest,
   ReactChatResponse,
   ReactStreamEvent,
@@ -271,6 +273,87 @@ export async function streamReactChat(
       onEvent(parsed.event, parsed.payload);
     }
   }
+}
+
+export async function streamJobPlan(
+  request: JobPlanRequest,
+  auth: AuthContext | undefined,
+  onEvent: StreamHandler,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch(resolveApi('/job-agent/plan/stream'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...buildAuthHeaders(auth),
+    },
+    body: JSON.stringify(request),
+    signal,
+  });
+
+  if (!response.ok) {
+    const errPayload = await parseJsonSafely<{ msg?: string }>(response);
+    throw formatHttpError(response.status, errPayload?.msg ?? 'job plan stream init failed');
+  }
+  if (!response.body) {
+    throw new Error('SSE stream body is empty');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let reading = true;
+
+  while (reading) {
+    const { done, value } = await reader.read();
+    if (done) {
+      reading = false;
+      continue;
+    }
+    buffer += decoder.decode(value, { stream: true });
+
+    let next = takeNextChunk(buffer);
+    while (next) {
+      const chunk = next.chunk;
+      buffer = next.rest;
+      const parsed = parseSseChunk(chunk);
+      if (parsed) {
+        onEvent(parsed.event, parsed.payload);
+      }
+      next = takeNextChunk(buffer);
+    }
+  }
+
+  buffer += decoder.decode();
+
+  if (buffer.trim()) {
+    const parsed = parseSseChunk(buffer);
+    if (parsed) {
+      onEvent(parsed.event, parsed.payload);
+    }
+  }
+}
+
+export async function jobPlan(
+  request: JobPlanRequest,
+  auth?: AuthContext,
+  signal?: AbortSignal,
+): Promise<JobPlanResponse> {
+  const response = await fetch(resolveApi('/job-agent/plan'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...buildAuthHeaders(auth),
+    },
+    body: JSON.stringify(request),
+    signal,
+  });
+  const payload = await parseJsonSafely<JobPlanResponse>(response);
+  if (!response.ok || !payload || payload.ok !== 1) {
+    throw formatHttpError(response.status, payload?.msg ?? 'job plan failed');
+  }
+  return payload;
 }
 
 interface PagedResult<T> {

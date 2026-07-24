@@ -216,7 +216,7 @@ public class WorkflowReactAgentService {
                                   List<ReactTraceStepVO> trace,
                                   ModelRouter.ModelRouteDecision routeDecision,
                                   String tenantId) {
-        String planningPrompt = "You are a ReAct planner for an education assistant.%nYou must choose exactly one action for the next step.%n%nAllowed actions:%n- query_school%n- query_course%n- add_course_reservation%n- rag_search%n- finish%n%nReturn JSON only:%n{%n  \"thought\": \"short reasoning\",%n  \"action\": \"one action from list\",%n  \"action_input\": {\"key\":\"value\"},%n  \"answer\": \"only provide when action is finish\"%n}%n%nUser question:%n%s%n%nRolling context:%n%s%n%nExisting trace:%n%s%n".formatted(request.getPrompt(), emptyIfBlank(rollingContext), toJson(trace));
+        String planningPrompt = "You are a ReAct planner for a project planning and knowledge-base Q&A assistant.%nYou must choose exactly one action for the next step.%n%nAllowed actions:%n- rag_search%n- finish%n%nReturn JSON only:%n{%n  \"thought\": \"short reasoning\",%n  \"action\": \"one action from list\",%n  \"action_input\": {\"key\":\"value\"},%n  \"answer\": \"only provide when action is finish\"%n}%n%nUser question:%n%s%n%nRolling context:%n%s%n%nExisting trace:%n%s%n".formatted(request.getPrompt(), emptyIfBlank(rollingContext), toJson(trace));
 
         try {
             String raw = callModel("You are strict JSON ReAct planner. Return valid JSON only.",
@@ -299,12 +299,12 @@ public class WorkflowReactAgentService {
                               String tenantId, String endpointTag) {
         long inputTokens = tenantCostService.estimateTokens(system)
                 + tenantCostService.estimateTokens(user);
-        tenantCostService.assertBudget(tenantId, decision.costTier(), inputTokens, 600);
+        tenantCostService.assertBudget(tenantId, decision.costTier(), decision.model(), inputTokens, 600);
         String output = chatClient.prompt()
                 .options(ChatOptions.builder().model(decision.model()).build())
                 .system(system).user(user).call().content();
         long outputTokens = tenantCostService.estimateTokens(output);
-        tenantCostService.recordUsage(tenantId, decision.costTier(), inputTokens, outputTokens, endpointTag);
+        tenantCostService.recordUsage(tenantId, decision.costTier(), decision.model(), inputTokens, outputTokens, endpointTag);
         return output;
     }
 
@@ -313,7 +313,7 @@ public class WorkflowReactAgentService {
                                           String tenantId, String endpointTag) {
         long inputTokens = tenantCostService.estimateTokens(system)
                 + tenantCostService.estimateTokens(user);
-        tenantCostService.assertBudget(tenantId, decision.costTier(), inputTokens, 600);
+        tenantCostService.assertBudget(tenantId, decision.costTier(), decision.model(), inputTokens, 600);
         StringBuilder collector = new StringBuilder();
         AtomicBoolean recorded = new AtomicBoolean(false);
         return chatClient.prompt()
@@ -323,7 +323,7 @@ public class WorkflowReactAgentService {
                 .doFinally(sig -> {
                     if (!recorded.compareAndSet(false, true)) return;
                     long out = tenantCostService.estimateTokens(collector.toString());
-                    tenantCostService.recordUsage(tenantId, decision.costTier(), inputTokens, out, endpointTag);
+                    tenantCostService.recordUsage(tenantId, decision.costTier(), decision.model(), inputTokens, out, endpointTag);
                 });
     }
 
@@ -351,7 +351,7 @@ public class WorkflowReactAgentService {
             Map<String, Object> input = objectMapper.convertValue(
                     node.path("action_input"), new TypeReference<Map<String, Object>>() {});
             if (input == null) input = Collections.emptyMap();
-            if (!List.of("query_school", "query_course", "add_course_reservation", "rag_search", "finish")
+            if (!List.of("rag_search", "finish")
                     .contains(action)) action = "finish";
             return new ReasonDecision(node.path("thought").asText(""),
                     action, input, node.path("answer").asText(""), List.of(), List.of());
@@ -369,19 +369,8 @@ public class WorkflowReactAgentService {
                     List.of("source=fallback://input_validation, chunk=1"),
                     List.of("规则兜底：空问题时引导用户补充输入。"));
         }
-        if (containsAny(safe, "校区", "campus")) {
-            return new ReasonDecision("Fallback school query.", "finish", Collections.emptyMap(),
-                    "已识别为校区查询请求：可以返回校区列表，并按城市或课程类型做进一步筛选。",
-                    List.of("source=fallback://school_query_flow, chunk=1"),
-                    List.of("校区查询流程：先列出校区，再按城市/课程类型筛选。"));
-        }
-        if (containsAny(safe, "课程预约", "预约字段", "预约需要", "联系方式", "姓名")) {
-            return new ReasonDecision("Fallback reservation.", "finish", Collections.emptyMap(),
-                    "课程预约建议至少包含：课程、姓名、联系方式、校区。",
-                    List.of("source=fallback://course_reservation_schema, chunk=1"),
-                    List.of("预约字段模板。"));
-        }
-        if (containsAny(safe, "知识库", "引用", "来源", "pdf", "文档", "source")) {
+        if (containsAny(safe, "知识库", "引用", "来源", "pdf", "文档", "source",
+                "项目", "简历", "jd", "岗位", "技术栈", "面试")) {
             return new ReasonDecision("Fallback rag.", "rag_search",
                     Map.of("query", prompt), "", List.of(), List.of());
         }

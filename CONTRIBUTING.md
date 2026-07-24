@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving KnowledgeOps Agent!
+Thanks for your interest in improving Project Planning QA Agent!
 
 ## Getting Started
 
@@ -69,8 +69,8 @@ npm run lint         # ESLint check
 
 ## Reporting Issues
 
-- Use the [bug report template](https://github.com/however-yir/knowledgeops-agent/issues/new?template=bug_report.yml) for reproducible problems
-- Use the [feature request template](https://github.com/however-yir/knowledgeops-agent/issues/new?template=feature_request.yml) for suggestions
+- Use the [bug report template](https://github.com/your-github-username/project-planning-qa-agent/issues/new?template=bug_report.yml) for reproducible problems
+- Use the [feature request template](https://github.com/your-github-username/project-planning-qa-agent/issues/new?template=feature_request.yml) for suggestions
 - For security vulnerabilities, see [SECURITY.md](SECURITY.md) — do **not** open public issues
 
 ## Code of Conduct

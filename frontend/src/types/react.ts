@@ -48,6 +48,54 @@ export interface ReactErrorEvent {
 
 export type ReactStreamEvent = 'trace' | 'token' | 'done' | 'error';
 
+export interface JobPlanSkill {
+  techStack: string;
+  level: string;
+}
+
+export interface JobPlanPosting {
+  companyName: string;
+  jobTitle: string;
+  jd: string;
+}
+
+export interface JobPlanRequest {
+  chatId: string;
+  modelProfile?: string;
+  targetRoles: string[];
+  learningWeeks: number;
+  desiredProjectCount: number;
+  preferredTechStack: string[];
+  candidateProjectUrls: string[];
+  currentSkills: JobPlanSkill[];
+  jobs: JobPlanPosting[];
+}
+
+export interface JobWorkflowStep {
+  step: number;
+  agentName: string;
+  status: string;
+  message: string;
+  latencyMs: number;
+  output?: unknown;
+}
+
+export interface JobPlanResponse {
+  ok: number;
+  msg: string;
+  taskId: string;
+  chatId: string;
+  status: string;
+  learningWeeks: number;
+  jobCount: number;
+  skillCount: number;
+  targetRoles: string[];
+  preferredTechStack: string[];
+  nextSteps: string[];
+  workflowSteps: JobWorkflowStep[];
+  requestSnapshot?: Record<string, unknown>;
+}
+
 export interface AuthContext {
   token?: string;
   apiKey?: string;

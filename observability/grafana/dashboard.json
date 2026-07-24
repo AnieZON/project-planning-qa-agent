@@ -1,7 +1,7 @@
 {
   "dashboard": {
-    "title": "KnowledgeOps Agent - Enterprise Dashboard",
-    "uid": "knowledgeops-agent-main",
+    "title": "Project Planning QA Agent - Enterprise Dashboard",
+    "uid": "project-planning-qa-agent-main",
     "tags": ["knowledgeops", "enterprise"],
     "timezone": "browser",
     "refresh": "30s",

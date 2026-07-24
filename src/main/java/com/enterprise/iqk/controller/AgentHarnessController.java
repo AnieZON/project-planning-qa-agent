@@ -35,6 +35,15 @@ public class AgentHarnessController {
         return ResponseEntity.ok(actionSchemaRegistry.list());
     }
 
+    @Operation(summary = "Get one registered agent action schema")
+    @GetMapping("/actions/{action}")
+    @PreAuthorize("hasAnyAuthority('PERM_AGENT_TRUSTED','ROLE_ADMIN')")
+    public ResponseEntity<ActionSchema> action(@PathVariable String action) {
+        return actionSchemaRegistry.find(action)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @Operation(summary = "Preview a trusted runtime action and create a one-time confirmation token")
     @PostMapping("/actions/preview")
     @PreAuthorize("hasAnyAuthority('PERM_AGENT_TRUSTED','ROLE_ADMIN')")

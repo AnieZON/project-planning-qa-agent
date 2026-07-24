@@ -5,7 +5,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
   application:
-    name: knowledgeops-agent
+    name: project-planning-qa-agent
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   autoconfigure:

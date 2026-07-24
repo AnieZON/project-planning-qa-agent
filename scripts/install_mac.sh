@@ -5,11 +5,11 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 log() {
-  printf '[knowledgeops-agent][install][mac] %s\n' "$1"
+  printf '[project-planning-qa-agent][install][mac] %s\n' "$1"
 }
 
 fail() {
-  printf '[knowledgeops-agent][install][mac][error] %s\n' "$1" >&2
+  printf '[project-planning-qa-agent][install][mac][error] %s\n' "$1" >&2
   exit 1
 }
 
@@ -65,7 +65,7 @@ fi
 ensure_env_file
 
 current_key="${OPENAI_API_KEY:-$(get_env_value OPENAI_API_KEY)}"
-if [[ -z "${current_key}" || "${current_key}" == "replace_me" || "${current_key}" == "sk-local-dev-placeholder" ]]; then
+if [[ -z "${current_key}" || "${current_key}" == "replace_me" || "${current_key}" == "local_dev_placeholder" ]]; then
   printf 'Please enter OPENAI_API_KEY (input hidden): '
   read -r -s input_key
   printf '\n'
@@ -78,7 +78,7 @@ log "Starting containers..."
 "${COMPOSE_CMD[@]}" up --build -d
 
 cat <<'EOF'
-[knowledgeops-agent][install][mac] Done.
+[project-planning-qa-agent][install][mac] Done.
 - Frontend Console: http://localhost:8088
 - Backend API:      http://localhost:8080
 - RabbitMQ Console: http://localhost:15672

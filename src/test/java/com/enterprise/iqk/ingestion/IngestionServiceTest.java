@@ -7,6 +7,7 @@ import com.enterprise.iqk.domain.IngestionJob;
 import com.enterprise.iqk.domain.enums.IngestionJobStatus;
 import com.enterprise.iqk.ingestion.queue.IngestionQueue;
 import com.enterprise.iqk.mapper.IngestionJobMapper;
+import com.enterprise.iqk.retrieval.KnowledgeChunkStore;
 import com.enterprise.iqk.security.FileSafetyScanner;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,9 @@ class IngestionServiceTest {
                                           VectorStoreProperties vectorStoreProperties,
                                           IngestionQueue queue,
                                           FileSafetyScanner scanner) {
+        KnowledgeChunkStore knowledgeChunkStore = mock(KnowledgeChunkStore.class);
+        when(knowledgeChunkStore.chunkId(anyString(), anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString()))
+                .thenReturn("knowledge-chunk-1");
         return new IngestionService(
                 mapper,
                 vectorStore,
@@ -42,7 +46,8 @@ class IngestionServiceTest {
                 new RagProperties(),
                 new SimpleMeterRegistry(),
                 queue,
-                scanner
+                scanner,
+                knowledgeChunkStore
         );
     }
 

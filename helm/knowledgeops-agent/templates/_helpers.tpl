@@ -1,8 +1,8 @@
-{{- define "knowledgeops-agent.name" -}}
+{{- define "project-planning-qa-agent.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "knowledgeops-agent.fullname" -}}
+{{- define "project-planning-qa-agent.fullname" -}}
 {{- if .Values.fullnameOverride -}}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- else -}}
@@ -15,22 +15,22 @@
 {{- end -}}
 {{- end -}}
 
-{{- define "knowledgeops-agent.labels" -}}
+{{- define "project-planning-qa-agent.labels" -}}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
-app.kubernetes.io/name: {{ include "knowledgeops-agent.name" . }}
+app.kubernetes.io/name: {{ include "project-planning-qa-agent.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
-{{- define "knowledgeops-agent.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "knowledgeops-agent.name" . }}
+{{- define "project-planning-qa-agent.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "project-planning-qa-agent.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
-{{- define "knowledgeops-agent.serviceAccountName" -}}
+{{- define "project-planning-qa-agent.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create -}}
-{{- default (include "knowledgeops-agent.fullname" .) .Values.serviceAccount.name -}}
+{{- default (include "project-planning-qa-agent.fullname" .) .Values.serviceAccount.name -}}
 {{- else -}}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}

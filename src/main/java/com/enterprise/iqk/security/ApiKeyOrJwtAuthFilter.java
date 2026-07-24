@@ -63,6 +63,7 @@ public class ApiKeyOrJwtAuthFilter extends OncePerRequestFilter {
                 .toList();
         UsernamePasswordAuthenticationToken authenticationToken =
                 new UsernamePasswordAuthenticationToken(identity.getPrincipal(), identity.getSource(), authorities);
+        authenticationToken.setDetails(identity);
         request.setAttribute(TenantContext.TENANT_REQUEST_ATTRIBUTE, tenantId);
         response.setHeader(TenantContext.TENANT_HEADER, tenantId);
         MDC.put(TenantContext.TENANT_REQUEST_ATTRIBUTE, tenantId);

@@ -226,13 +226,10 @@ public class ReactAgentService {
                                   ModelRouter.ModelRouteDecision routeDecision,
                                   String tenantId) {
         String planningPrompt = """
-                You are a ReAct planner for an education assistant.
+                You are a ReAct planner for a project planning and knowledge-base Q&A assistant.
                 You must choose exactly one action for the next step.
                 %n
                 Allowed actions:
-                - query_school
-                - query_course
-                - add_course_reservation
                 - rag_search
                 - finish
                 %n
@@ -345,14 +342,14 @@ public class ReactAgentService {
                              String tenantId,
                              String endpointTag) {
         long inputTokens = tenantCostService.estimateTokens(systemPrompt) + tenantCostService.estimateTokens(userPrompt);
-        tenantCostService.assertBudget(tenantId, routeDecision.costTier(), inputTokens, 600);
+        tenantCostService.assertBudget(tenantId, routeDecision.costTier(), routeDecision.model(), inputTokens, 600);
         String output = routedPrompt(routeDecision)
                 .system(systemPrompt)
                 .user(userPrompt)
                 .call()
                 .content();
         long outputTokens = tenantCostService.estimateTokens(output);
-        tenantCostService.recordUsage(tenantId, routeDecision.costTier(), inputTokens, outputTokens, endpointTag);
+        tenantCostService.recordUsage(tenantId, routeDecision.costTier(), routeDecision.model(), inputTokens, outputTokens, endpointTag);
         return output;
     }
 
@@ -362,7 +359,7 @@ public class ReactAgentService {
                                          String tenantId,
                                          String endpointTag) {
         long inputTokens = tenantCostService.estimateTokens(systemPrompt) + tenantCostService.estimateTokens(userPrompt);
-        tenantCostService.assertBudget(tenantId, routeDecision.costTier(), inputTokens, 600);
+        tenantCostService.assertBudget(tenantId, routeDecision.costTier(), routeDecision.model(), inputTokens, 600);
 
         StringBuilder outputCollector = new StringBuilder();
         AtomicBoolean usageRecorded = new AtomicBoolean(false);
@@ -377,7 +374,7 @@ public class ReactAgentService {
                         return;
                     }
                     long outputTokens = tenantCostService.estimateTokens(outputCollector.toString());
-                    tenantCostService.recordUsage(tenantId, routeDecision.costTier(), inputTokens, outputTokens, endpointTag);
+                    tenantCostService.recordUsage(tenantId, routeDecision.costTier(), routeDecision.model(), inputTokens, outputTokens, endpointTag);
                 });
     }
 
@@ -408,7 +405,7 @@ public class ReactAgentService {
                 actionInput = Collections.emptyMap();
             }
 
-            if (!List.of("query_school", "query_course", "add_course_reservation", "rag_search", "finish")
+            if (!List.of("rag_search", "finish")
                     .contains(action)) {
                 action = "finish";
             }
@@ -436,36 +433,6 @@ public class ReactAgentService {
                     "当前请求内容为空，请补充问题后重试。",
                     List.of("source=fallback://input_validation, chunk=1"),
                     List.of("规则兜底：空问题时引导用户补充输入。")
-            );
-        }
-
-        if (containsAny(safePrompt, "校区", "campus")) {
-            String answer = """
-                    已识别为校区查询请求：可以返回校区列表，并按城市或课程类型做进一步筛选。
-                    如需精确结果，请补充目标城市、课程方向或价格区间。
-                    """;
-            return new ReasonDecision(
-                    "Planner unavailable; fallback to deterministic school-query answer.",
-                    "finish",
-                    Collections.emptyMap(),
-                    answer.trim(),
-                    List.of("source=fallback://school_query_flow, chunk=1"),
-                    List.of("校区查询流程：先列出校区，再按城市/课程类型筛选。")
-            );
-        }
-
-        if (containsAny(safePrompt, "课程预约", "预约字段", "预约需要", "联系方式", "姓名", "校区")) {
-            String answer = """
-                    课程预约建议至少包含这些字段：课程、姓名、联系方式、校区。
-                    如果业务需要，还可以补充备注、预约时间和渠道来源。
-                    """;
-            return new ReasonDecision(
-                    "Planner unavailable; fallback to deterministic reservation schema answer.",
-                    "finish",
-                    Collections.emptyMap(),
-                    answer.trim(),
-                    List.of("source=fallback://course_reservation_schema, chunk=1"),
-                    List.of("预约字段模板：课程、姓名、联系方式、校区、备注(可选)。")
             );
         }
 
@@ -499,7 +466,8 @@ public class ReactAgentService {
             );
         }
 
-        if (containsAny(safePrompt, "知识库", "引用", "来源", "pdf", "文档", "source")) {
+        if (containsAny(safePrompt, "知识库", "引用", "来源", "pdf", "文档", "source",
+                "项目", "简历", "jd", "岗位", "技术栈", "面试")) {
             return new ReasonDecision(
                     "Planner unavailable; fallback route to rag_search.",
                     "rag_search",

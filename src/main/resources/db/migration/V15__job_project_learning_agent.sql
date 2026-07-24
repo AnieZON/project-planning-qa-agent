@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS job_agent_project (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant_id VARCHAR(64) NOT NULL DEFAULT 'public',
+  project_name VARCHAR(255) NOT NULL,
+  project_url VARCHAR(512) NOT NULL,
+  github_owner VARCHAR(128),
+  github_repo VARCHAR(128),
+  status VARCHAR(64) NOT NULL DEFAULT 'ANALYZED',
+  tech_stack_json TEXT,
+  project_summary TEXT,
+  readme_summary TEXT,
+  available_files_json TEXT,
+  file_signals_json TEXT,
+  error_message TEXT,
+  last_analyzed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_job_agent_project_tenant_url (tenant_id, project_url),
+  INDEX idx_job_agent_project_tenant_repo (tenant_id, github_owner, github_repo),
+  INDEX idx_job_agent_project_tenant_updated (tenant_id, updated_at)
+);

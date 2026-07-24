@@ -50,6 +50,7 @@ public class JwtService {
                 .permissions(permissions)
                 .source("jwt")
                 .tenantId(TenantContext.normalize(claims.get("tenant_id", String.class)))
+                .plan(resolvePlan(claims, roles))
                 .build();
     }
 
@@ -60,6 +61,20 @@ public class JwtService {
                 .claim("roles", roles == null ? Collections.emptyList() : roles)
                 .claim("permissions", permissions == null ? Collections.emptyList() : permissions)
                 .claim("tenant_id", TenantContext.normalize(tenantId))
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(securityProperties.getJwtExpireMinutes() * 60L)))
+                .signWith(secretKey())
+                .compact();
+    }
+
+    public String issueToken(String subject, List<String> roles, List<String> permissions, String tenantId, String plan) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(subject)
+                .claim("roles", roles == null ? Collections.emptyList() : roles)
+                .claim("permissions", permissions == null ? Collections.emptyList() : permissions)
+                .claim("tenant_id", TenantContext.normalize(tenantId))
+                .claim("plan", StringUtils.hasText(plan) ? plan : "free")
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(securityProperties.getJwtExpireMinutes() * 60L)))
                 .signWith(secretKey())
@@ -112,5 +127,19 @@ public class JwtService {
             return List.of(String.valueOf(map.get("value")));
         }
         return new ArrayList<>();
+    }
+
+    private String resolvePlan(Claims claims, List<String> roles) {
+        String plan = claims.get("plan", String.class);
+        if (StringUtils.hasText(plan)) {
+            return plan.trim().toLowerCase();
+        }
+        if (roles != null && roles.stream().anyMatch(role -> "ENTERPRISE".equalsIgnoreCase(role))) {
+            return "enterprise";
+        }
+        if (roles != null && roles.stream().anyMatch(role -> "PRO".equalsIgnoreCase(role))) {
+            return "pro";
+        }
+        return "free";
     }
 }

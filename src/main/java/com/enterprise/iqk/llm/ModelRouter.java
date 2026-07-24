@@ -20,21 +20,33 @@ public class ModelRouter {
 
     private final ModelRouterProperties modelRouterProperties;
     private final ModelAbExposureMapper modelAbExposureMapper;
+    private final LlmRateLimitService llmRateLimitService;
 
     public ModelRouter(ModelRouterProperties modelRouterProperties) {
         this.modelRouterProperties = modelRouterProperties;
         this.modelAbExposureMapper = null;
+        this.llmRateLimitService = null;
     }
 
     @Autowired
     public ModelRouter(ModelRouterProperties modelRouterProperties,
-                       ObjectProvider<ModelAbExposureMapper> modelAbExposureMapperProvider) {
+                       ObjectProvider<ModelAbExposureMapper> modelAbExposureMapperProvider,
+                       ObjectProvider<LlmRateLimitService> llmRateLimitServiceProvider) {
         this.modelRouterProperties = modelRouterProperties;
         this.modelAbExposureMapper = initMapper(modelAbExposureMapperProvider);
+        this.llmRateLimitService = initLlmRateLimitService(llmRateLimitServiceProvider);
     }
 
     private static ModelAbExposureMapper initMapper(
             ObjectProvider<ModelAbExposureMapper> provider) {
+        try {
+            return provider.getIfAvailable();
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static LlmRateLimitService initLlmRateLimitService(ObjectProvider<LlmRateLimitService> provider) {
         try {
             return provider.getIfAvailable();
         } catch (Exception ex) {
@@ -152,14 +164,16 @@ public class ModelRouter {
             visited.add(current);
             ModelRouterProperties.RouteProfile route = modelRouterProperties.getProfiles().get(current);
             if (route != null && route.isEnabled() && StringUtils.hasText(route.getModel())) {
-                return new ModelRouteDecision(current,
-                        route.getModel(),
-                        safeCostTier(route.getCostTier()),
-                        !current.equals(initialProfile),
-                        !current.equals(initialProfile) ? "fallback_chain" : "profile_match",
-                        "",
-                        "",
-                        null);
+                if (tryAcquireModelRequest(route.getModel())) {
+                    return new ModelRouteDecision(current,
+                            route.getModel(),
+                            safeCostTier(route.getCostTier()),
+                            !current.equals(initialProfile),
+                            !current.equals(initialProfile) ? "fallback_chain" : "profile_match",
+                            "",
+                            "",
+                            null);
+                }
             }
             String fallback = route == null ? "" : normalizeProfile(route.getFallbackProfile());
             if (!StringUtils.hasText(fallback)) {
@@ -172,12 +186,13 @@ public class ModelRouter {
         }
         for (Map.Entry<String, ModelRouterProperties.RouteProfile> entry : modelRouterProperties.getProfiles().entrySet()) {
             ModelRouterProperties.RouteProfile route = entry.getValue();
-            if (route != null && route.isEnabled() && StringUtils.hasText(route.getModel())) {
+            if (route != null && route.isEnabled() && StringUtils.hasText(route.getModel())
+                    && tryAcquireModelRequest(route.getModel())) {
                 return new ModelRouteDecision(entry.getKey(),
                         route.getModel(),
                         safeCostTier(route.getCostTier()),
                         !entry.getKey().equals(initialProfile),
-                        "first_enabled_fallback",
+                        "first_enabled_or_rate_limit_fallback",
                         "",
                         "",
                         null);
@@ -221,6 +236,10 @@ public class ModelRouter {
             return "public";
         }
         return tenantId.trim();
+    }
+
+    private boolean tryAcquireModelRequest(String model) {
+        return llmRateLimitService == null || llmRateLimitService.tryAcquireRequest(model);
     }
 
     public record ModelRouteDecision(String profile,

@@ -25,12 +25,19 @@ import java.util.stream.Collectors;
 public class KeywordRetriever {
 
     private final VectorStore vectorStore;
+    private final KnowledgeChunkStore knowledgeChunkStore;
     private final MeterRegistry meterRegistry;
 
     public List<ScoredDocument> retrieve(String query, String tenantId, String chatId, int topK) {
         Timer.Sample sample = Timer.start(meterRegistry);
         String outcome = "error";
         try {
+            List<ScoredDocument> pgResults = knowledgeChunkStore.keywordSearch(tenantId, chatId, query, topK);
+            if (!pgResults.isEmpty()) {
+                outcome = "success";
+                return pgResults;
+            }
+
             // Use vector store as document source, then re-rank by keyword overlap
             String filter = "tenant_id == '" + sanitize(tenantId) + "' && chat_id == '" + sanitize(chatId) + "'";
             List<Document> docs = vectorStore.similaritySearch(

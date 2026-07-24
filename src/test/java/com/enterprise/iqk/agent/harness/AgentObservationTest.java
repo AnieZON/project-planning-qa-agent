@@ -32,12 +32,12 @@ class AgentObservationTest {
     }
 
     @Test
-    void toMapWrapsNonMapPayloadAsData() {
+    void toMapWrapsNonMapPayloadAsResult() {
         AgentObservation observation = AgentObservation.success("builtin", List.of("school"), 3);
 
         assertThat(observation.toMap())
                 .containsEntry("status", "success")
-                .containsEntry("data", List.of("school"))
+                .containsEntry("result", List.of("school"))
                 .containsEntry("source", "builtin");
     }
 }

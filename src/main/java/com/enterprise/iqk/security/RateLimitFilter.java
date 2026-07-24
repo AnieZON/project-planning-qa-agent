@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class RateLimitFilter extends OncePerRequestFilter {
     private final RateLimitProperties rateLimitProperties;
+    private final UserRateLimitService userRateLimitService;
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
     @Override
@@ -35,14 +36,23 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
         String key = resolveKey(request);
-        Bucket bucket = buckets.computeIfAbsent(key, k -> newBucket());
-        if (!bucket.tryConsume(1)) {
-            response.setStatus(429);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"ok\":0,\"msg\":\"rate limit exceeded\"}");
+        UserRateLimitService.RateLimitLease lease = userRateLimitService.tryAcquire(
+                resolveTenant(request),
+                resolvePrincipal(request),
+                resolvePlan()
+        );
+        if (!lease.allowed()) {
+            reject(response, lease.code(), lease.message());
             return;
         }
-        filterChain.doFilter(request, response);
+        try (lease) {
+            Bucket bucket = buckets.computeIfAbsent(key, k -> newBucket());
+            if (!bucket.tryConsume(1)) {
+                reject(response, "global_rate_limit_exceeded", "rate limit exceeded");
+                return;
+            }
+            filterChain.doFilter(request, response);
+        }
     }
 
     private String resolveKey(HttpServletRequest request) {
@@ -61,6 +71,29 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return TenantContext.normalize(String.valueOf(tenantFromAttr));
         }
         return TenantContext.normalize(request.getHeader(TenantContext.TENANT_HEADER));
+    }
+
+    private String resolvePrincipal(HttpServletRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && StringUtils.hasText(authentication.getName())) {
+            return authentication.getName();
+        }
+        return StringUtils.hasText(request.getRemoteAddr()) ? request.getRemoteAddr() : "unknown";
+    }
+
+    private String resolvePlan() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getDetails() instanceof AuthIdentity identity
+                && StringUtils.hasText(identity.getPlan())) {
+            return identity.getPlan();
+        }
+        return "free";
+    }
+
+    private void reject(HttpServletResponse response, String code, String message) throws IOException {
+        response.setStatus(429);
+        response.setContentType("application/json");
+        response.getWriter().write("{\"ok\":0,\"code\":\"" + code + "\",\"msg\":\"" + message + "\"}");
     }
 
     private Bucket newBucket() {

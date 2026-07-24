@@ -1,6 +1,6 @@
 # Reproducible Demo Script
 
-This script is designed for a 5 to 8 minute local walkthrough. It proves that KnowledgeOps Agent is a deployable Spring AI RAG platform, not a single-endpoint demo.
+This script is designed for a 5 to 8 minute local walkthrough. It proves that Project Planning QA Agent is a deployable Spring AI RAG platform, not a single-endpoint demo.
 
 ## 1. Start the Stack
 

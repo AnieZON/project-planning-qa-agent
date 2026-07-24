@@ -2,11 +2,14 @@ package com.enterprise.iqk.llm;
 
 import com.enterprise.iqk.config.properties.ModelRouterProperties;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ModelRouterTest {
 
@@ -43,6 +46,26 @@ class ModelRouterTest {
 
         assertEquals("quality", decision.profile());
         assertEquals("qwen-max", decision.model());
+    }
+
+    @Test
+    void shouldFallbackWhenPrimaryModelRateLimited() {
+        ModelRouterProperties properties = buildProperties(true);
+        LlmRateLimitService limiter = mock(LlmRateLimitService.class);
+        when(limiter.tryAcquireRequest("qwen-max")).thenReturn(false);
+        when(limiter.tryAcquireRequest("qwen-plus")).thenReturn(true);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<LlmRateLimitService> limiterProvider = mock(ObjectProvider.class);
+        when(limiterProvider.getIfAvailable()).thenReturn(limiter);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<com.enterprise.iqk.mapper.ModelAbExposureMapper> exposureProvider = mock(ObjectProvider.class);
+        ModelRouter router = new ModelRouter(properties, exposureProvider, limiterProvider);
+
+        ModelRouter.ModelRouteDecision decision = router.resolve("quality", "chat");
+
+        assertEquals("balanced", decision.profile());
+        assertEquals("qwen-plus", decision.model());
+        assertTrue(decision.fallbackApplied());
     }
 
     private ModelRouterProperties buildProperties(boolean enabled) {

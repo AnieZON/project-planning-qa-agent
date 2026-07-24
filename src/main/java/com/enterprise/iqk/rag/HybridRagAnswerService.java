@@ -80,7 +80,7 @@ public class HybridRagAnswerService {
             ModelRouter.ModelRouteDecision decision = modelRouter.resolve(
                     modelProfile, "rag_hybrid", normalizedTenantId, chatId);
             long inputTokens = tenantCostService.estimateTokens(prompt + "\n" + context);
-            tenantCostService.assertBudget(normalizedTenantId, decision.costTier(), inputTokens, 600);
+            tenantCostService.assertBudget(normalizedTenantId, decision.costTier(), decision.model(), inputTokens, 600);
 
             String answer = chatClient.prompt()
                     .options(ChatOptions.builder().model(decision.model()).build())
@@ -91,7 +91,7 @@ public class HybridRagAnswerService {
                     .content();
 
             long outputTokens = tenantCostService.estimateTokens(answer);
-            tenantCostService.recordUsage(normalizedTenantId, decision.costTier(),
+            tenantCostService.recordUsage(normalizedTenantId, decision.costTier(), decision.model(),
                     inputTokens, outputTokens, "rag_hybrid");
 
             // Step 6: Append citation footer

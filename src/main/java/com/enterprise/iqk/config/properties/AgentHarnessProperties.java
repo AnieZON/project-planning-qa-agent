@@ -14,6 +14,7 @@ public class AgentHarnessProperties {
     private boolean trustedRuntimeEnabled = true;
     private Set<String> disabledActions = new LinkedHashSet<>();
     private Map<String, Set<String>> tenantAllowedActions = new LinkedHashMap<>();
+    private Map<String, ToolDescriptor> tools = new LinkedHashMap<>();
     private Workspace workspace = new Workspace();
     private Mcp mcp = new Mcp();
 
@@ -48,5 +49,33 @@ public class AgentHarnessProperties {
         private boolean enabled = true;
         private String path = "/mcp/tools/call";
         private int timeoutMs = 5_000;
+    }
+
+    @Data
+    public static class ToolDescriptor {
+        private String name = "";
+        private String description = "";
+        private String runtime = "builtin";
+        private String version = "1.0.0";
+        private String riskLevel = "read";
+        private String costLevel = "low";
+        private boolean trustedOnly = false;
+        private boolean idempotent = true;
+        private boolean parallelizable = true;
+        private boolean enabled = true;
+        private int rolloutPercent = 100;
+        private int timeoutMs = 5_000;
+        private boolean retryable = false;
+        private int maxAttempts = 3;
+        private long baseDelayMs = 1_000;
+        private long maxDelayMs = 60_000;
+        private double jitterRatio = 0.2;
+        private boolean compensable = false;
+        private String compensationAction = "";
+        private String compensationDescription = "";
+        private Set<String> requiredFields = new LinkedHashSet<>();
+        private Set<String> optionalFields = new LinkedHashSet<>();
+        private Set<String> sensitiveFields = new LinkedHashSet<>();
+        private Set<String> domains = new LinkedHashSet<>(Set.of("custom"));
     }
 }

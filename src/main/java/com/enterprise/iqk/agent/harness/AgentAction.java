@@ -16,6 +16,8 @@ public record AgentAction(
         String modelProfile,
         String taskId,
         String stepId,
+        String operationId,
+        String idempotencyKey,
         boolean trustedRuntimeAccess
 ) {
     public AgentAction(String action,
@@ -26,7 +28,19 @@ public record AgentAction(
                        String modelProfile,
                        String taskId,
                        String stepId) {
-        this(action, actionInput, prompt, tenantId, chatId, modelProfile, taskId, stepId, false);
+        this(action, actionInput, prompt, tenantId, chatId, modelProfile, taskId, stepId, "", "", false);
+    }
+
+    public AgentAction(String action,
+                       Map<String, Object> actionInput,
+                       String prompt,
+                       String tenantId,
+                       String chatId,
+                       String modelProfile,
+                       String taskId,
+                       String stepId,
+                       boolean trustedRuntimeAccess) {
+        this(action, actionInput, prompt, tenantId, chatId, modelProfile, taskId, stepId, "", "", trustedRuntimeAccess);
     }
 
     public AgentAction {
@@ -40,6 +54,8 @@ public record AgentAction(
         modelProfile = emptyIfBlank(modelProfile);
         taskId = emptyIfBlank(taskId);
         stepId = emptyIfBlank(stepId);
+        operationId = emptyIfBlank(operationId);
+        idempotencyKey = emptyIfBlank(idempotencyKey);
     }
 
     private static String normalize(String value) {

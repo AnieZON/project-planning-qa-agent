@@ -28,6 +28,12 @@ public class ActionPolicyGuard {
         if (schema == null) {
             return ActionPolicyDecision.deny("unsupported_action", "unsupported action: " + action.action());
         }
+        if (!schema.enabled()) {
+            return ActionPolicyDecision.deny("disabled_action", "action is disabled by schema: " + action.action());
+        }
+        if (schema.rolloutPercent() <= 0) {
+            return ActionPolicyDecision.deny("rollout_denied", "action rollout is closed: " + action.action());
+        }
         if (harnessProperties.getDisabledActions().contains(action.action())) {
             return ActionPolicyDecision.deny("disabled_action", "action is disabled: " + action.action());
         }
@@ -59,6 +65,11 @@ public class ActionPolicyGuard {
             return ActionPolicyDecision.deny("invalid_action_input",
                     "unknown field(s): " + String.join(", ", unknown));
         }
+        List<String> invalidEnums = invalidEnumFields(schema, action.actionInput());
+        if (!invalidEnums.isEmpty()) {
+            return ActionPolicyDecision.deny("invalid_action_input",
+                    "invalid enum value(s): " + String.join(", ", invalidEnums));
+        }
         return ActionPolicyDecision.allow(schema);
     }
 
@@ -80,6 +91,20 @@ public class ActionPolicyGuard {
             }
         }
         return unknown;
+    }
+
+    private List<String> invalidEnumFields(ActionSchema schema, Map<String, Object> input) {
+        List<String> invalid = new ArrayList<>();
+        for (ActionParameterSchema parameter : schema.parameters()) {
+            if (parameter.enumValues().isEmpty() || !input.containsKey(parameter.name())) {
+                continue;
+            }
+            Object value = input.get(parameter.name());
+            if (value != null && !parameter.enumValues().contains(String.valueOf(value))) {
+                invalid.add(parameter.name() + "=" + value + " allowed=" + parameter.enumValues());
+            }
+        }
+        return invalid;
     }
 
     private boolean hasValue(Object value) {

@@ -10,8 +10,8 @@
 ## 5 分钟快速启动
 
 ```bash
-git clone https://github.com/however-yir/knowledgeops-agent.git
-cd knowledgeops-agent
+git clone https://github.com/your-github-username/project-planning-qa-agent.git
+cd project-planning-qa-agent
 ./scripts/demo.sh
 ```
 
@@ -67,11 +67,11 @@ docker compose up --build -d
 服务列表：
 | 服务 | 端口 | 说明 |
 |---|---|---|
-| knowledgeops-agent | 8080 | Spring Boot 后端 |
-| knowledgeops-agent-mysql | 3306 | MySQL 8.x |
-| knowledgeops-agent-redis | 6379 | Redis 7.x |
-| knowledgeops-agent-rabbitmq | 5672/15672 | RabbitMQ |
-| knowledgeops-agent-web | 8088 | Vue 3 前端 (Nginx) |
+| project-planning-qa-agent | 8080 | Spring Boot 后端 |
+| project-planning-qa-agent-mysql | 3306 | MySQL 8.x |
+| project-planning-qa-agent-redis | 6379 | Redis 7.x |
+| project-planning-qa-agent-rabbitmq | 5672/15672 | RabbitMQ |
+| project-planning-qa-agent-web | 8088 | Vue 3 前端 (Nginx) |
 
 ## 可观测栈（可选）
 
@@ -132,7 +132,7 @@ curl -X POST http://localhost:8080/ai/chat \
 
 ## tianji-ai-agent 联调
 
-KnowledgeOps 作为 tianji 的能力底座时，配置 tianji 的 `application.yml`：
+ProjectPlanningQA 作为 tianji 的能力底座时，配置 tianji 的 `application.yml`：
 
 ```yaml
 tj:

@@ -18,14 +18,17 @@ class HybridRetrievalServiceTest {
         KeywordRetriever keywordRetriever = mock(KeywordRetriever.class);
         GraphRetriever graphRetriever = mock(GraphRetriever.class);
         WebRetriever webRetriever = mock(WebRetriever.class);
+        QueryRewriteService queryRewriteService = mock(QueryRewriteService.class);
         HybridRetrievalService service = new HybridRetrievalService(
                 vectorRetriever,
                 keywordRetriever,
                 graphRetriever,
                 webRetriever,
+                queryRewriteService,
                 new SimpleMeterRegistry()
         );
 
+        when(queryRewriteService.rewrite("spring ai", "tenant", "chat", null)).thenReturn("spring ai");
         when(vectorRetriever.retrieve("spring ai", "tenant", "chat")).thenThrow(new IllegalStateException("down"));
         when(keywordRetriever.retrieve("spring ai", "tenant", "chat", 3))
                 .thenReturn(List.of(doc("kw-1", "keyword", "same content", 0.4)));

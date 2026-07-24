@@ -2,7 +2,7 @@
 
 ## One-Minute Pitch
 
-KnowledgeOps Agent is an enterprise Spring AI RAG platform that turns document knowledge into a governed, deployable, and measurable backend system with tenant isolation, asynchronous ingestion, audit logs, observability, and regression evaluation.
+Project Planning QA Agent is an enterprise Spring AI RAG platform that turns document knowledge into a governed, deployable, and measurable backend system with tenant isolation, asynchronous ingestion, audit logs, observability, and regression evaluation.
 
 ## What It Proves
 

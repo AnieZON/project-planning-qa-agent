@@ -23,7 +23,7 @@ public class ReportWriterAgent {
 
         ModelRouter.ModelRouteDecision decision = modelRouter.resolve(modelProfile, "research", tenantId, topic);
         long inputTokens = tenantCostService.estimateTokens(prompt);
-        tenantCostService.assertBudget(tenantId, decision.costTier(), inputTokens, 2000);
+        tenantCostService.assertBudget(tenantId, decision.costTier(), decision.model(), inputTokens, 2000);
 
         String report = chatClient.prompt()
                 .options(ChatOptions.builder().model(decision.model()).build())
@@ -33,7 +33,7 @@ public class ReportWriterAgent {
                 .content();
 
         long outputTokens = tenantCostService.estimateTokens(report);
-        tenantCostService.recordUsage(tenantId, decision.costTier(), inputTokens, outputTokens, "research_writer");
+        tenantCostService.recordUsage(tenantId, decision.costTier(), decision.model(), inputTokens, outputTokens, "research_writer");
         return report;
     }
 }
