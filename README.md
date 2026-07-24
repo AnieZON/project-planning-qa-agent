@@ -121,20 +121,7 @@ npm run dev
 - `POST /ai/ingestion/jobs`：提交知识入库任务。
 - `GET /ai/harness/actions`：查看可用工具 schema。
 
-## GitHub 上传前注意
 
-不要提交真实密钥、证书或本地运行数据。以下内容已在 `.gitignore` 中忽略：
-
-- `.env`
-- `.env.*`
-- `*.pem`
-- `*.key`
-- `logs/`
-- `reports/`
-- `.runtime/`
-- `target/`
-- `frontend/node_modules/`
-- `frontend/dist/`
 
 如果 `.env.local` 曾经写入真实 API Key，请在上传前重新生成并轮换该 Key。
 
